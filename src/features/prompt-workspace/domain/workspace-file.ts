@@ -46,7 +46,9 @@ function decodeBase64Url(value: string) {
   const normalized = value.replace(/-/g, "+").replace(/_/g, "/")
   const padded = normalized.padEnd(Math.ceil(normalized.length / 4) * 4, "=")
   const binary = atob(padded)
-  return new TextDecoder().decode(Uint8Array.from(binary, (character) => character.charCodeAt(0)))
+  return new TextDecoder().decode(
+    Uint8Array.from(binary, (character) => character.charCodeAt(0))
+  )
 }
 
 export function serializeWorkspaceMarkdown(workspace: PromptWorkspace) {
@@ -54,9 +56,12 @@ export function serializeWorkspaceMarkdown(workspace: PromptWorkspace) {
   return `<!-- ${WORKSPACE_MARKER}${metadata} -->\n${workspace.content}`
 }
 
-export function parseWorkspaceFile(fileContent: string): PromptWorkspace | null {
+export function parseWorkspaceFile(
+  fileContent: string
+): PromptWorkspace | null {
   const firstLineEnd = fileContent.indexOf("\n")
-  const firstLine = firstLineEnd === -1 ? fileContent : fileContent.slice(0, firstLineEnd)
+  const firstLine =
+    firstLineEnd === -1 ? fileContent : fileContent.slice(0, firstLineEnd)
   const markerStart = firstLine.indexOf(WORKSPACE_MARKER)
 
   if (markerStart === -1) return null
@@ -65,7 +70,9 @@ export function parseWorkspaceFile(fileContent: string): PromptWorkspace | null 
     .replace(/\s*-->\s*$/, "")
 
   try {
-    const parsed = workspaceSchema.safeParse(JSON.parse(decodeBase64Url(encoded)))
+    const parsed = workspaceSchema.safeParse(
+      JSON.parse(decodeBase64Url(encoded))
+    )
     if (!parsed.success) return null
     const separator = SEPARATOR_PRESETS[parsed.data.separator.id]
     return { ...parsed.data, separator }

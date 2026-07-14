@@ -21,5 +21,5 @@ export const BUILT_IN_SEGMENTS: SegmentDefinition[] = definitions.map(
     name,
     label,
     origin: "built-in",
-  }),
+  })
 )

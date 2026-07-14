@@ -46,12 +46,18 @@ interface PromptEditorProps {
 }
 
 function PromptEditorComponent(
-  { content, parsed, separator, variables, segments, onChange }: PromptEditorProps,
-  ref: React.ForwardedRef<PromptEditorHandle>,
+  {
+    content,
+    parsed,
+    separator,
+    variables,
+    segments,
+    onChange,
+  }: PromptEditorProps,
+  ref: React.ForwardedRef<PromptEditorHandle>
 ) {
-  const [editorInstance, setEditorInstance] = useState<editor.IStandaloneCodeEditor | null>(
-    null,
-  )
+  const [editorInstance, setEditorInstance] =
+    useState<editor.IStandaloneCodeEditor | null>(null)
   const [monacoInstance, setMonacoInstance] = useState<Monaco | null>(null)
   const [dropLine, setDropLine] = useState<number | null>(null)
   const [layoutRevision, refreshLayout] = useReducer((value) => value + 1, 0)
@@ -81,7 +87,7 @@ function PromptEditorComponent(
       monacoInstance,
       separator,
       variables,
-      segments,
+      segments
     )
     const model = editorInstance.getModel()
     if (model) monacoInstance.editor.setModelLanguage(model, PROMPT_LANGUAGE_ID)
@@ -119,16 +125,20 @@ function PromptEditorComponent(
       if (!model || !node) return 1
       const bounds = node.getBoundingClientRect()
       if (clientY >= bounds.bottom) return model.getLineCount() + 1
-      const target = editorInstance.getTargetAtClientPoint(bounds.left + 100, clientY)
+      const target = editorInstance.getTargetAtClientPoint(
+        bounds.left + 100,
+        clientY
+      )
       const line = target?.position?.lineNumber ?? model.getLineCount()
-      const lineTop = editorInstance.getTopForLineNumber(line) - editorInstance.getScrollTop()
+      const lineTop =
+        editorInstance.getTopForLineNumber(line) - editorInstance.getScrollTop()
       const relativeY = clientY - bounds.top
       const lineHeight = editorInstance.getOption(
-        monacoInstance?.editor.EditorOption.lineHeight ?? 67,
+        monacoInstance?.editor.EditorOption.lineHeight ?? 67
       ) as number
       return relativeY > lineTop + lineHeight / 2 ? line + 1 : line
     },
-    [editorInstance, monacoInstance],
+    [editorInstance, monacoInstance]
   )
 
   useImperativeHandle(
@@ -146,7 +156,9 @@ function PromptEditorComponent(
         window.requestAnimationFrame(() => {
           const model = editorInstance?.getModel()
           if (!editorInstance || !model) return
-          const position = model.getPositionAt(Math.min(offset, model.getValueLength()))
+          const position = model.getPositionAt(
+            Math.min(offset, model.getValueLength())
+          )
           editorInstance.setPosition(position)
           editorInstance.revealPositionInCenterIfOutsideViewport(position)
           editorInstance.focus()
@@ -156,18 +168,18 @@ function PromptEditorComponent(
         return (editorInstance?.getModel()?.getLineCount() ?? 0) + 1
       },
     }),
-    [editorInstance, resolveDropLine],
+    [editorInstance, resolveDropLine]
   )
 
   const handlePositions = editorInstance
     ? parsed.segments.map((segment) => ({
-      key: segment.key,
-      name: segment.name,
-      top:
-        editorInstance.getTopForLineNumber(segment.fullRange.startLine) -
-        editorInstance.getScrollTop(),
-      revision: layoutRevision,
-    }))
+        key: segment.key,
+        name: segment.name,
+        top:
+          editorInstance.getTopForLineNumber(segment.fullRange.startLine) -
+          editorInstance.getScrollTop(),
+        revision: layoutRevision,
+      }))
     : []
 
   let dropLineTop: number | null = null
@@ -177,14 +189,15 @@ function PromptEditorComponent(
       dropLineTop =
         dropLine > model.getLineCount()
           ? editorInstance.getContentHeight() - editorInstance.getScrollTop()
-          : editorInstance.getTopForLineNumber(dropLine) - editorInstance.getScrollTop()
+          : editorInstance.getTopForLineNumber(dropLine) -
+            editorInstance.getScrollTop()
       void layoutRevision
     }
   }
 
   const handleChange = useCallback(
     (value: string | undefined) => onChange(value ?? ""),
-    [onChange],
+    [onChange]
   )
 
   return (
@@ -192,7 +205,7 @@ function PromptEditorComponent(
       ref={setNodeRef}
       className={cn(
         "relative h-full min-h-0 overflow-hidden bg-background transition-shadow",
-        isOver && "ring-2 ring-primary/30 ring-inset",
+        isOver && "ring-2 ring-primary/30 ring-inset"
       )}
       data-testid="prompt-editor-drop"
     >
@@ -201,7 +214,11 @@ function PromptEditorComponent(
         language={PROMPT_LANGUAGE_ID}
         onChange={handleChange}
         onMount={handleMount}
-        loading={<div className="p-4 text-sm text-muted-foreground">Loading editor…</div>}
+        loading={
+          <div className="p-4 text-sm text-muted-foreground">
+            Loading editor…
+          </div>
+        }
         options={{
           automaticLayout: true,
           minimap: { enabled: false },

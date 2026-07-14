@@ -69,11 +69,18 @@ function trimmedLine(line: LineInfo) {
   return { value, leading: leading === -1 ? 0 : leading }
 }
 
-function lineRange(line: LineInfo, leading = 0, length = line.text.length): TextRange {
+function lineRange(
+  line: LineInfo,
+  leading = 0,
+  length = line.text.length
+): TextRange {
   const safeLength = Math.max(length, 1)
   return {
     startOffset: line.startOffset + leading,
-    endOffset: Math.min(line.startOffset + leading + safeLength, line.endOffset),
+    endOffset: Math.min(
+      line.startOffset + leading + safeLength,
+      line.endOffset
+    ),
     startLine: line.number,
     startColumn: leading + 1,
     endLine: line.number,
@@ -84,7 +91,7 @@ function lineRange(line: LineInfo, leading = 0, length = line.text.length): Text
 function matchBoundary(
   line: LineInfo,
   startToken: string,
-  endToken: string,
+  endToken: string
 ): BoundaryMatch | null {
   const { value, leading } = trimmedLine(line)
   if (!value.startsWith(startToken) || !value.endsWith(endToken)) return null
@@ -98,7 +105,7 @@ function matchBoundary(
 
 function potentialBoundaryDiagnostic(
   line: LineInfo,
-  separator: SeparatorDefinition,
+  separator: SeparatorDefinition
 ): PromptDiagnostic | null {
   const { value, leading } = trimmedLine(line)
   const startsClosing = value.startsWith(separator.closeStart)
@@ -139,7 +146,7 @@ function potentialBoundaryDiagnostic(
 
 export function parsePrompt(
   content: string,
-  separator: SeparatorDefinition,
+  separator: SeparatorDefinition
 ): ParseResult {
   const lines = splitLines(content)
   const segments: ParseResult["segments"] = []
@@ -149,7 +156,11 @@ export function parsePrompt(
   let active: { name: string; line: LineInfo; range: TextRange } | null = null
 
   for (const line of lines) {
-    const closing = matchBoundary(line, separator.closeStart, separator.closeEnd)
+    const closing = matchBoundary(
+      line,
+      separator.closeStart,
+      separator.closeEnd
+    )
     const opening = closing
       ? null
       : matchBoundary(line, separator.openStart, separator.openEnd)

@@ -16,10 +16,11 @@ export const SegmentMoveHandle = memo(function SegmentMoveHandle({
   name,
   top,
 }: SegmentMoveHandleProps) {
-  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
-    id: `editor-segment:${segmentKey}`,
-    data: { kind: "segment", segmentKey, label: name },
-  })
+  const { attributes, listeners, setNodeRef, transform, isDragging } =
+    useDraggable({
+      id: `editor-segment:${segmentKey}`,
+      data: { kind: "segment", segmentKey, label: name },
+    })
 
   return (
     <Button

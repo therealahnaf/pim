@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest"
 
 import { BUILT_IN_SEGMENTS } from "./built-in-segments"
-import { serializeDocstring, serializeEscapedString, serializeFString } from "./serializers"
+import {
+  serializeDocstring,
+  serializeEscapedString,
+  serializeFString,
+} from "./serializers"
 import { DEFAULT_SEPARATOR } from "./separators"
 import {
   contentFromMarkdown,
@@ -23,7 +27,7 @@ describe("serializers", () => {
   })
 
   it("escapes triple quotes in docstrings", () => {
-    expect(serializeDocstring('say """hello"""')).toContain("\\\"\"\"hello")
+    expect(serializeDocstring('say """hello"""')).toContain('\\"""hello')
   })
 
   it("round-trips a complete workspace through Markdown", () => {

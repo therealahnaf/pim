@@ -14,9 +14,12 @@ export function useTokenCount(content: string, model: ModelDefinition) {
   const [isCounting, setIsCounting] = useState(true)
 
   useEffect(() => {
-    const worker = new Worker(new URL("../tokens/token-counter.worker.ts", import.meta.url), {
-      type: "module",
-    })
+    const worker = new Worker(
+      new URL("../tokens/token-counter.worker.ts", import.meta.url),
+      {
+        type: "module",
+      }
+    )
     workerRef.current = worker
     worker.onmessage = (event: MessageEvent<TokenResponse>) => {
       if (event.data.requestId !== requestIdRef.current) return

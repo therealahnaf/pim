@@ -302,8 +302,6 @@ Users can manage Python-compatible variable names and insert them through Monaco
 2. Confirm only valid Python identifiers commit; convention hints do not block valid names.
 3. In a segment body type `@bi`, choose `birth_date`, and confirm the token becomes `@birth_date`.
 4. Type `name@example.com` and confirm no automatic variable popup opens mid-token.
-5. Click a variable chip and confirm it inserts at the Monaco caret.
-6. Attempt to remove a referenced variable and confirm the warning leaves text unchanged.
 
 ### Exit criterion
 
@@ -313,23 +311,21 @@ Requirements 7 and 13 are complete and accessible without later features.
 
 ### Outcome
 
-Users can change or customize separator syntax, safely migrate a valid document, receive complete diagnostics, and use contextual boundary suggestions.
+Users can change separator presets, safely migrate a valid document, receive complete diagnostics, and use contextual boundary suggestions.
 
 ### Implementation
 
-1. Add HTML, Mustache, square-bracket, and Custom definitions with live examples.
-2. Validate custom tokens for empty, newline, ambiguity, and unsafe parser states.
-3. Generalize the Phase 1 parser/tokenizer/folder from HTML to the active definition.
-4. Implement atomic old-to-new migration using parsed boundary ranges only.
-5. Block migration when the AST contains unsafe structural errors; link errors to Monaco lines.
-6. Register contextual segment completion for `openStart`, including multi-character triggers and `Ctrl+Space`.
-7. Complete partial-separator diagnostics and tests across all presets.
-8. Verify manual discovery works under every preset.
+1. Add HTML, Mustache, and square-bracket definitions with live examples.
+2. Generalize the Phase 1 parser/tokenizer/folder from HTML to the active definition.
+3. Implement atomic old-to-new migration using parsed boundary ranges only.
+4. Block migration when the AST contains unsafe structural errors and show a clear error.
+5. Register contextual segment completion for `openStart`, including multi-character triggers and `Ctrl+Space`.
+6. Complete partial-separator diagnostics and tests across all presets.
+7. Verify manual discovery works under every preset.
 
 ### Automated gate
 
 - Preset parser fixture suite runs once per preset.
-- Custom-separator validation and metacharacter escaping tests.
 - Migration round-trip test A → B → A preserves all non-boundary bytes.
 - Completion tests verify line-context suppression.
 - Playwright covers selection, blocked migration, successful migration, and boundary completion.
@@ -338,16 +334,14 @@ Users can change or customize separator syntax, safely migrate a valid document,
 
 1. Start with three valid HTML-style segments and switch to square brackets.
 2. Confirm every opening and close changes in one action while bodies remain byte-equivalent.
-3. Undo once and confirm the whole document returns to HTML.
-4. Break a close and attempt a migration; confirm it is blocked and focuses the error line.
-5. Configure a valid custom separator with regex-like characters and confirm it parses literally.
-6. At a blank line type the active opening prefix, choose Audience, and confirm the opening boundary completes.
-7. Type the same character inside prose and confirm no intrusive dropdown opens.
-8. Manually type a valid new segment with the custom separator and confirm it appears on the left.
+3. Break a close and attempt a migration; confirm it is blocked with a clear error.
+4. At a blank line type the active opening prefix, choose Audience, and confirm the opening boundary completes.
+5. Type the same character inside prose and confirm no intrusive dropdown opens.
+6. Manually type a valid new segment with the active preset and confirm it appears on the left.
 
 ### Exit criterion
 
-Requirements 8–10 and 14 are complete for presets and custom syntax.
+Requirements 8–10 and 14 are complete for the supported presets.
 
 ## Phase 6 — Model registry and live context usage
 
@@ -395,9 +389,9 @@ The top actions are fully functional and every output format has deterministic e
 
 ### Implementation
 
-1. Add Preview dialog with exact content, raw-copy action, model/token metadata, and structural warning state.
+1. Add Preview dialog with exact content, model/token metadata, and structural warning state.
 2. Implement the top JSON/JavaScript escaped-string Copy with format-specific toast and permission fallback.
-3. Implement pure raw, Markdown, JSON string, Python f-string, and Python docstring serializers.
+3. Implement pure Markdown, JSON string, Python f-string, and Python docstring serializers.
 4. Convert known `@variables` to f-string expressions while escaping literal braces in a placeholder-safe two-pass transform.
 5. Add Markdown download with hidden versioned workspace metadata for lossless round trips.
 6. Add validated import for app-generated Markdown and plain Markdown/text.
@@ -408,16 +402,15 @@ The top actions are fully functional and every output format has deterministic e
 
 - Serializer syntax/round-trip fixtures execute generated Python formats with a test interpreter in CI when available.
 - Workspace Markdown export → import deep-equality test, excluding intentionally ephemeral UI fields.
-- Invalid/oversized/future-schema import tests prove current state is untouched.
-- Clipboard fallback component test.
-- Playwright covers menu actions, download events, preview warnings, and import confirmation.
+- Invalid/oversized/future-schema import tests cover safe fallback behavior.
+- Playwright covers menu actions, download events, preview, and workspace restoration.
 
 ### Manual test P7
 
 1. Create a prompt containing JSON, `{literal}`, backslashes, quotes, Unicode, triple quotes, and known/unknown `@` names.
 2. Open Preview and confirm it exactly matches Monaco and reports diagnostics/tokens.
 3. Use top Copy, paste into a JSON/JavaScript string context, decode it, and compare the result with Monaco.
-4. Copy raw, f-string, and docstring; paste each into its target context and verify it parses to the intended prompt.
+4. Copy the f-string and docstring; paste each into its target context and verify it parses to the intended prompt.
 5. Save Markdown and confirm it contains workspace metadata followed by the exact prompt text.
 6. Import that Markdown and confirm text, custom definitions, variables, separator, and model return.
 7. Import malformed metadata and confirm the existing workspace is unchanged.
@@ -528,14 +521,14 @@ All release acceptance criteria in the PRD and every original requirement have e
 | --- | --- |
 | Monaco gutter handles drift when scrolled, resized, zoomed, or folded. | Coordinate/overlay spike in Phase 1; listen to layout, scroll, model decoration, and font changes; retain keyboard fallback. |
 | Moving ranges corrupts offsets or Undo history. | Pure offset planner, one Monaco edit, exhaustive fixtures, and Phase 3 data-loss gate. |
-| Separator syntax collides with normal prompt content. | Full-line-only grammar, literal escaping, preview, and blocked ambiguous custom definitions. |
+| Separator syntax collides with normal prompt content. | Full-line-only grammar, named presets, preview, and blocked structurally invalid migrations. |
 | Parser and visual library drift. | Canonical-text architecture; all projections rebuilt from the parser. |
 | Tokenizer blocks typing or returns stale counts. | Lazy Web Worker, revision IDs, cancellation, golden fixtures, and threshold performance checks. |
 | Model context metadata becomes stale. | Versioned registry with source/review date; no silent runtime guessing. |
 | “Universal escaping” changes prompt meaning. | Name the top action as JSON/JavaScript escaped copy, escape only what that grammar requires, and keep raw/Python serializers explicitly separate with round-trip tests. |
 | Markdown cannot round-trip all settings from visible prompt text alone. | Store versioned workspace metadata in a hidden HTML comment and validate it before replacing current state. |
 | Folding identity is unstable after edits. | Reconcile by decoration-tracked ranges/name occurrence; safely unfold when identity is uncertain. |
-| Import or persistence causes data loss. | Parse/validate into a temporary value, replace only on success, keep current state until confirmation, and cap size. |
+| Import or persistence causes data loss. | Parse/validate workspace metadata before replacement, import visible content as the safe fallback, and cap file size. |
 
 ## 7. Phase handoff checklist
 

@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from "react"
+import { lazy, Suspense, useCallback, useMemo, useRef, useState } from "react"
 import {
   DndContext,
   PointerSensor,
@@ -25,10 +25,15 @@ import { useTokenCount } from "../hooks/use-token-count"
 import { useWorkspaceFileActions } from "../hooks/use-workspace-file-actions"
 import { useWorkspaceStore } from "../state/workspace-store"
 import { PreviewDialog } from "./preview-dialog"
-import { PromptEditor, type PromptEditorHandle } from "./prompt-editor"
+import type { PromptEditorHandle } from "./prompt-editor"
 import { SegmentPanel } from "./segment-panel"
 import { ToolsPanel } from "./tools-panel"
 import { WorkspaceHeader } from "./workspace-header"
+
+const PromptEditor = lazy(async () => {
+  const module = await import("./prompt-editor")
+  return { default: module.PromptEditor }
+})
 
 interface DragPayload {
   kind: "palette" | "segment"
@@ -46,7 +51,9 @@ export function PromptWorkspacePage() {
   const [segmentsOpen, setSegmentsOpen] = useState(false)
   const [toolsOpen, setToolsOpen] = useState(false)
   const [previewOpen, setPreviewOpen] = useState(false)
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }))
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } })
+  )
 
   const {
     content,
@@ -79,10 +86,13 @@ export function PromptWorkspacePage() {
       moveSegment: state.moveSegment,
       replaceWorkspace: state.replaceWorkspace,
       importPlainContent: state.importPlainContent,
-    })),
+    }))
   )
 
-  const parsed = useMemo(() => parsePrompt(content, separator), [content, separator])
+  const parsed = useMemo(
+    () => parsePrompt(content, separator),
+    [content, separator]
+  )
   const model = useMemo(() => getModel(selectedModelId), [selectedModelId])
   const { count: tokenCount, isCounting } = useTokenCount(content, model)
   const workspace = useMemo<PromptWorkspace>(
@@ -94,14 +104,14 @@ export function PromptWorkspacePage() {
       separator,
       selectedModelId,
     }),
-    [content, segmentLibrary, selectedModelId, separator, variables],
+    [content, segmentLibrary, selectedModelId, separator, variables]
   )
   const { copyEscaped, copyFString, copyDocstring, saveMarkdown, importFile } =
     useWorkspaceFileActions({ workspace, replaceWorkspace, importPlainContent })
 
   const handleSeparatorChange = useCallback(
     (next: SeparatorDefinition) => changeSeparator(next),
-    [changeSeparator],
+    [changeSeparator]
   )
 
   const handleDragMove = useCallback((event: DragMoveEvent) => {
@@ -132,13 +142,14 @@ export function PromptWorkspacePage() {
         caretOffset = insertSegment(data.name, lineNumber)?.caretOffset ?? null
       }
       if (data?.kind === "segment" && data.segmentKey) {
-        caretOffset = moveSegment(data.segmentKey, lineNumber)?.caretOffset ?? null
+        caretOffset =
+          moveSegment(data.segmentKey, lineNumber)?.caretOffset ?? null
       }
 
       editorRef.current?.clearDropLine()
       if (caretOffset !== null) editorRef.current?.revealOffset(caretOffset)
     },
-    [insertSegment, moveSegment],
+    [insertSegment, moveSegment]
   )
 
   const handleDragCancel = useCallback(() => {
@@ -176,15 +187,26 @@ export function PromptWorkspacePage() {
             </aside>
 
             <main className="min-h-0 min-w-0 bg-background">
-              <PromptEditor
-                ref={editorRef}
-                content={content}
-                parsed={parsed}
-                separator={separator}
-                variables={variables}
-                segments={segmentLibrary}
-                onChange={setContent}
-              />
+              <Suspense
+                fallback={
+                  <div
+                    className="flex h-full items-center justify-center text-xs text-muted-foreground"
+                    role="status"
+                  >
+                    Loading editor…
+                  </div>
+                }
+              >
+                <PromptEditor
+                  ref={editorRef}
+                  content={content}
+                  parsed={parsed}
+                  separator={separator}
+                  variables={variables}
+                  segments={segmentLibrary}
+                  onChange={setContent}
+                />
+              </Suspense>
             </main>
 
             <aside className="hidden min-h-0 border-l lg:block">
@@ -220,7 +242,9 @@ export function PromptWorkspacePage() {
             <SheetContent side="right" className="w-80 p-0">
               <SheetHeader className="sr-only">
                 <SheetTitle>Tools</SheetTitle>
-                <SheetDescription>Model, variables, and separator controls</SheetDescription>
+                <SheetDescription>
+                  Model, variables, and separator controls
+                </SheetDescription>
               </SheetHeader>
               <ToolsPanel
                 idPrefix="mobile"

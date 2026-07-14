@@ -58,5 +58,8 @@
     "typescript-eslint": "^8",
     "vite": "^8",
     "vitest": "^4.1.10"
+  },
+  "overrides": {
+    "dompurify": "3.4.12"
   }
 }

@@ -18,10 +18,11 @@ const DraggableSegment = memo(function DraggableSegment({
   segment,
   sourcePrefix,
 }: DraggableSegmentProps) {
-  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
-    id: `${sourcePrefix}:palette:${segment.id}`,
-    data: { kind: "palette", name: segment.name, label: segment.label },
-  })
+  const { attributes, listeners, setNodeRef, transform, isDragging } =
+    useDraggable({
+      id: `${sourcePrefix}:palette:${segment.id}`,
+      data: { kind: "palette", name: segment.name, label: segment.label },
+    })
 
   return (
     <Button
@@ -86,13 +87,21 @@ export const SegmentPanel = memo(function SegmentPanel({
   }, [cancel, label, onAddSegment, segments])
 
   return (
-    <section className="flex h-full min-h-0 flex-col bg-card" aria-labelledby={`${sourcePrefix}-segments-title`}>
+    <section
+      className="flex h-full min-h-0 flex-col bg-card"
+      aria-labelledby={`${sourcePrefix}-segments-title`}
+    >
       <div className="flex h-12 shrink-0 items-center justify-between border-b px-4">
         <div>
-          <h2 id={`${sourcePrefix}-segments-title`} className="text-sm font-medium">
+          <h2
+            id={`${sourcePrefix}-segments-title`}
+            className="text-sm font-medium"
+          >
             Segments
           </h2>
-          <p className="text-[11px] text-muted-foreground">Drag blocks into the editor</p>
+          <p className="text-[11px] text-muted-foreground">
+            Drag blocks into the editor
+          </p>
         </div>
         <Button
           type="button"
@@ -157,7 +166,9 @@ export const SegmentPanel = memo(function SegmentPanel({
                   {toSegmentName(label)}
                 </p>
               )}
-              {error && <p className="mt-1 text-[10px] text-destructive">{error}</p>}
+              {error && (
+                <p className="mt-1 text-[10px] text-destructive">{error}</p>
+              )}
             </div>
           )}
         </div>

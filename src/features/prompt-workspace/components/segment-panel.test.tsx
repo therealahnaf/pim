@@ -26,14 +26,20 @@ describe("SegmentPanel", () => {
         segments={BUILT_IN_SEGMENTS}
         onAddSegment={onAddSegment}
         sourcePrefix="test"
-      />,
+      />
     )
 
     await user.click(screen.getByRole("button", { name: "Add segment" }))
-    await user.type(screen.getByRole("textbox", { name: "Segment name" }), "Audience Profile")
+    await user.type(
+      screen.getByRole("textbox", { name: "Segment name" }),
+      "Audience Profile"
+    )
     await user.click(screen.getByRole("button", { name: "Save segment" }))
 
-    expect(onAddSegment).toHaveBeenCalledWith("audience_profile", "Audience Profile")
+    expect(onAddSegment).toHaveBeenCalledWith(
+      "audience_profile",
+      "Audience Profile"
+    )
   })
 
   it("does not create a duplicate segment", async () => {
@@ -44,11 +50,14 @@ describe("SegmentPanel", () => {
         segments={BUILT_IN_SEGMENTS}
         onAddSegment={onAddSegment}
         sourcePrefix="test"
-      />,
+      />
     )
 
     await user.click(screen.getByRole("button", { name: "Add segment" }))
-    await user.type(screen.getByRole("textbox", { name: "Segment name" }), "Role")
+    await user.type(
+      screen.getByRole("textbox", { name: "Segment name" }),
+      "Role"
+    )
     await user.click(screen.getByRole("button", { name: "Save segment" }))
 
     expect(screen.getByText("That segment already exists.")).toBeInTheDocument()

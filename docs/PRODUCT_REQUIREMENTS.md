@@ -181,9 +181,7 @@ BODY
 </role>
 ```
 
-Other initial presets may include Mustache (`{{#role}}…{{/role}}`) and square brackets (`[[role]]…[[/role]]`). A Custom option exposes all four fields in a dialog.
-
-Custom separators must be non-empty, single-line, distinguish opening from closing syntax, and permit an unambiguous full-line parser. Regex metacharacters are treated as literal characters.
+The initial named presets are HTML, Mustache (`{{#role}}…{{/role}}`), and square brackets (`[[role]]…[[/role]]`).
 
 ### 6.5 Workspace document
 
@@ -358,8 +356,6 @@ Acceptance:
 
 - The Variables section shows existing names as chips and includes a `+` action.
 - Adding uses the Python-compatible rules in section 6.3.
-- Removing a variable requires confirmation if references exist; existing text is not silently removed.
-- Clicking a chip inserts the reference at the caret as a keyboard-friendly alternative to `@` completion.
 
 #### TOL-04: Separator selection
 

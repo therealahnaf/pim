@@ -54,7 +54,10 @@ export function toSegmentName(label: string) {
     .replace(/^[_-]+|[_-]+$/g, "")
 }
 
-export function validateVariableName(name: string, existingNames: string[] = []) {
+export function validateVariableName(
+  name: string,
+  existingNames: string[] = []
+) {
   if (!name) return "Variable name is required."
   if (!VARIABLE_NAME_PATTERN.test(name)) {
     return "Use a Python identifier: letters, numbers, and underscores only."

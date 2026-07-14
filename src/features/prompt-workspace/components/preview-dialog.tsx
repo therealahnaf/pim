@@ -37,7 +37,8 @@ export const PreviewDialog = memo(function PreviewDialog({
             </Badge>
           </div>
           <DialogDescription>
-            {modelLabel} · {new Intl.NumberFormat("en-US").format(tokenCount)} tokens
+            {modelLabel} · {new Intl.NumberFormat("en-US").format(tokenCount)}{" "}
+            tokens
           </DialogDescription>
         </DialogHeader>
         <pre className="min-h-0 flex-1 overflow-auto border bg-muted/40 p-4 font-mono text-xs leading-6 whitespace-pre-wrap">

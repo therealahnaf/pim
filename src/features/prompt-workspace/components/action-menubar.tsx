@@ -32,7 +32,10 @@ export const ActionMenubar = memo(function ActionMenubar({
 
   return (
     <>
-      <Menubar aria-label="Prompt actions" className="h-8 border-0 bg-transparent p-0">
+      <Menubar
+        aria-label="Prompt actions"
+        className="h-8 border-0 bg-transparent p-0"
+      >
         <Button
           type="button"
           variant="ghost"
@@ -56,7 +59,9 @@ export const ActionMenubar = memo(function ActionMenubar({
                 Copy
               </MenubarSubTrigger>
               <MenubarSubContent>
-                <MenubarItem onClick={onCopyFString}>Copy as f-string</MenubarItem>
+                <MenubarItem onClick={onCopyFString}>
+                  Copy as f-string
+                </MenubarItem>
                 <MenubarItem onClick={onCopyDocstring}>
                   <TextQuote />
                   Copy as docstring

@@ -14,7 +14,11 @@ function escapeRegex(value: string) {
 }
 
 function registerLanguage(monaco: Monaco) {
-  if (!monaco.languages.getLanguages().some((language) => language.id === PROMPT_LANGUAGE_ID)) {
+  if (
+    !monaco.languages
+      .getLanguages()
+      .some((language) => language.id === PROMPT_LANGUAGE_ID)
+  ) {
     monaco.languages.register({ id: PROMPT_LANGUAGE_ID })
   }
 }
@@ -23,26 +27,29 @@ export function configurePromptLanguage(
   monaco: Monaco,
   separator: SeparatorDefinition,
   variables: PromptVariable[],
-  segments: SegmentDefinition[],
+  segments: SegmentDefinition[]
 ) {
   registerLanguage(monaco)
 
   const openingPattern = new RegExp(
-    `^\\s*${escapeRegex(separator.openStart)}[A-Za-z][A-Za-z0-9_-]*${escapeRegex(separator.openEnd)}\\s*$`,
+    `^\\s*${escapeRegex(separator.openStart)}[A-Za-z][A-Za-z0-9_-]*${escapeRegex(separator.openEnd)}\\s*$`
   )
   const closingPattern = new RegExp(
-    `^\\s*${escapeRegex(separator.closeStart)}[A-Za-z][A-Za-z0-9_-]*${escapeRegex(separator.closeEnd)}\\s*$`,
+    `^\\s*${escapeRegex(separator.closeStart)}[A-Za-z][A-Za-z0-9_-]*${escapeRegex(separator.closeEnd)}\\s*$`
   )
 
-  const tokenProvider = monaco.languages.setMonarchTokensProvider(PROMPT_LANGUAGE_ID, {
-    tokenizer: {
-      root: [
-        [closingPattern, "tag"],
-        [openingPattern, "tag"],
-        [/@[A-Za-z_][A-Za-z0-9_]*/, "variable.predefined"],
-      ],
-    },
-  })
+  const tokenProvider = monaco.languages.setMonarchTokensProvider(
+    PROMPT_LANGUAGE_ID,
+    {
+      tokenizer: {
+        root: [
+          [closingPattern, "tag"],
+          [openingPattern, "tag"],
+          [/@[A-Za-z_][A-Za-z0-9_]*/, "variable.predefined"],
+        ],
+      },
+    }
+  )
 
   const languageConfiguration = monaco.languages.setLanguageConfiguration(
     PROMPT_LANGUAGE_ID,
@@ -53,17 +60,22 @@ export function configurePromptLanguage(
       ],
       autoClosingPairs: [],
       surroundingPairs: [],
-    },
+    }
   )
 
   const completionProvider = monaco.languages.registerCompletionItemProvider(
     PROMPT_LANGUAGE_ID,
     {
-      triggerCharacters: ["@", separator.openStart.at(-1) ?? separator.openStart],
+      triggerCharacters: [
+        "@",
+        separator.openStart.at(-1) ?? separator.openStart,
+      ],
       provideCompletionItems(model, position) {
         const line = model.getLineContent(position.lineNumber)
         const beforeCursor = line.slice(0, position.column - 1)
-        const variableMatch = beforeCursor.match(/(?:^|\s)@([A-Za-z_][A-Za-z0-9_]*)?$/)
+        const variableMatch = beforeCursor.match(
+          /(?:^|\s)@([A-Za-z_][A-Za-z0-9_]*)?$/
+        )
 
         if (variableMatch) {
           const partial = variableMatch[1] ?? ""
@@ -78,16 +90,18 @@ export function configurePromptLanguage(
                 position.lineNumber,
                 startColumn,
                 position.lineNumber,
-                position.column,
+                position.column
               ),
               detail: "Prompt variable",
             })),
           }
         }
 
-        const indentation = beforeCursor.length - beforeCursor.trimStart().length
+        const indentation =
+          beforeCursor.length - beforeCursor.trimStart().length
         const boundaryText = beforeCursor.trimStart()
-        if (!boundaryText.startsWith(separator.openStart)) return { suggestions: [] }
+        if (!boundaryText.startsWith(separator.openStart))
+          return { suggestions: [] }
         const partial = boundaryText.slice(separator.openStart.length)
         if (!/^[A-Za-z0-9_-]*$/.test(partial)) return { suggestions: [] }
 
@@ -102,26 +116,28 @@ export function configurePromptLanguage(
               position.lineNumber,
               startColumn,
               position.lineNumber,
-              position.column,
+              position.column
             ),
             detail: `Open ${segment.name} segment`,
           })),
         }
       },
-    },
+    }
   )
 
   const foldingProvider = monaco.languages.registerFoldingRangeProvider(
     PROMPT_LANGUAGE_ID,
     {
       provideFoldingRanges(model) {
-        return parsePrompt(model.getValue(), separator).segments.map((segment) => ({
-          start: segment.fullRange.startLine,
-          end: segment.fullRange.endLine,
-          kind: monaco.languages.FoldingRangeKind.Region,
-        }))
+        return parsePrompt(model.getValue(), separator).segments.map(
+          (segment) => ({
+            start: segment.fullRange.startLine,
+            end: segment.fullRange.endLine,
+            kind: monaco.languages.FoldingRangeKind.Region,
+          })
+        )
       },
-    },
+    }
   )
 
   return () => {
@@ -136,7 +152,7 @@ export function updatePromptMarkers(
   monaco: Monaco,
   model: Parameters<typeof monaco.editor.setModelMarkers>[0],
   content: string,
-  separator: SeparatorDefinition,
+  separator: SeparatorDefinition
 ) {
   const parsed = parsePrompt(content, separator)
   monaco.editor.setModelMarkers(
@@ -153,6 +169,6 @@ export function updatePromptMarkers(
       startColumn: diagnostic.range.startColumn,
       endLineNumber: diagnostic.range.endLine,
       endColumn: diagnostic.range.endColumn,
-    })),
+    }))
   )
 }

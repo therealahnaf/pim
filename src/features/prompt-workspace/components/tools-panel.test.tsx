@@ -21,7 +21,7 @@ describe("ToolsPanel", () => {
         onModelChange={vi.fn()}
         onAddVariable={onAddVariable}
         onSeparatorChange={() => true}
-      />,
+      />
     )
 
     await user.click(screen.getByRole("button", { name: "Add variable" }))

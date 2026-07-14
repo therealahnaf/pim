@@ -7,7 +7,10 @@ export interface TextTransaction {
   caretOffset: number
 }
 
-export function allocateInstanceName(baseName: string, names: Iterable<string>) {
+export function allocateInstanceName(
+  baseName: string,
+  names: Iterable<string>
+) {
   const used = new Set(names)
   let index = 1
   while (used.has(`${baseName}_${index}`)) index += 1
@@ -26,7 +29,7 @@ function snapInsertionLine(parseResult: ParseResult, lineNumber: number) {
   const containing = parseResult.segments.find(
     (segment) =>
       lineNumber > segment.fullRange.startLine &&
-      lineNumber <= segment.fullRange.endLine,
+      lineNumber <= segment.fullRange.endLine
   )
   return containing ? containing.fullRange.endLine + 1 : lineNumber
 }
@@ -35,7 +38,7 @@ export function insertSegmentAtLine(
   content: string,
   baseName: string,
   lineNumber: number,
-  separator: SeparatorDefinition,
+  separator: SeparatorDefinition
 ): TextTransaction & { instanceName: string } {
   const parsed = parsePrompt(content, separator)
   const usedNames = new Set([
@@ -65,7 +68,7 @@ export function moveSegmentToLine(
   content: string,
   sourceKey: string,
   targetLine: number,
-  separator: SeparatorDefinition,
+  separator: SeparatorDefinition
 ): TextTransaction | null {
   const parsed = parsePrompt(content, separator)
   const source = parsed.segments.find((segment) => segment.key === sourceKey)
@@ -79,10 +82,13 @@ export function moveSegmentToLine(
 
   const targetSegment = parsed.segments.find(
     (segment) =>
-      segment.key !== sourceKey && segment.fullRange.startLine >= targetLine,
+      segment.key !== sourceKey && segment.fullRange.startLine >= targetLine
   )
   let targetOffset = targetSegment?.fullRange.startOffset ?? content.length
-  const block = content.slice(source.fullRange.startOffset, source.fullRange.endOffset)
+  const block = content.slice(
+    source.fullRange.startOffset,
+    source.fullRange.endOffset
+  )
   const withoutSource =
     content.slice(0, source.fullRange.startOffset) +
     content.slice(source.fullRange.endOffset)
@@ -95,7 +101,8 @@ export function moveSegmentToLine(
   const before = withoutSource.slice(0, targetOffset)
   const after = withoutSource.slice(targetOffset)
   const prefix = before && !endsWithLineBreak(before) ? eol : ""
-  const suffix = after && !startsWithLineBreak(after) && !endsWithLineBreak(block) ? eol : ""
+  const suffix =
+    after && !startsWithLineBreak(after) && !endsWithLineBreak(block) ? eol : ""
   const inserted = `${prefix}${block}${suffix}`
 
   return {
@@ -107,10 +114,12 @@ export function moveSegmentToLine(
 export function migrateSeparators(
   content: string,
   from: SeparatorDefinition,
-  to: SeparatorDefinition,
+  to: SeparatorDefinition
 ) {
   const parsed = parsePrompt(content, from)
-  if (parsed.diagnostics.some((diagnostic) => diagnostic.severity === "error")) {
+  if (
+    parsed.diagnostics.some((diagnostic) => diagnostic.severity === "error")
+  ) {
     return null
   }
 
@@ -134,6 +143,6 @@ export function migrateSeparators(
       result.slice(0, replacement.start) +
       replacement.value +
       result.slice(replacement.end),
-    content,
+    content
   )
 }

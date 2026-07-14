@@ -61,7 +61,7 @@ export const ToolsPanel = memo(function ToolsPanel({
   const commitVariable = useCallback(() => {
     const error = validateVariableName(
       variableName,
-      variables.map((variable) => variable.name),
+      variables.map((variable) => variable.name)
     )
     if (error) {
       setVariableError(error)
@@ -74,20 +74,28 @@ export const ToolsPanel = memo(function ToolsPanel({
   }, [onAddVariable, variableName, variables])
 
   return (
-    <section className="flex h-full min-h-0 flex-col bg-card" aria-labelledby={`${idPrefix}-tools-title`}>
+    <section
+      className="flex h-full min-h-0 flex-col bg-card"
+      aria-labelledby={`${idPrefix}-tools-title`}
+    >
       <div className="flex h-12 shrink-0 items-center border-b px-4">
         <div>
           <h2 id={`${idPrefix}-tools-title`} className="text-sm font-medium">
             Tools
           </h2>
-          <p className="text-[11px] text-muted-foreground">Model and prompt syntax</p>
+          <p className="text-[11px] text-muted-foreground">
+            Model and prompt syntax
+          </p>
         </div>
       </div>
 
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
         <div className="space-y-2">
           <Label htmlFor={`${idPrefix}-model`}>Model</Label>
-          <Select value={model.id} onValueChange={(value) => value && onModelChange(value)}>
+          <Select
+            value={model.id}
+            onValueChange={(value) => value && onModelChange(value)}
+          >
             <SelectTrigger id={`${idPrefix}-model`} className="w-full">
               <SelectValue />
             </SelectTrigger>
@@ -107,14 +115,19 @@ export const ToolsPanel = memo(function ToolsPanel({
         <div className="space-y-2">
           <div className="flex items-center justify-between text-xs">
             <span>Available context</span>
-            <span className="tabular-nums text-muted-foreground">
+            <span className="text-muted-foreground tabular-nums">
               {formatNumber(tokenCount)} / {formatNumber(model.contextWindow)}
             </span>
           </div>
-          <Progress value={percentage} aria-label={`${percentage.toFixed(1)}% context used`} />
+          <Progress
+            value={percentage}
+            aria-label={`${percentage.toFixed(1)}% context used`}
+          />
           <div className="flex justify-between text-[11px] text-muted-foreground">
             <span>{formatNumber(remaining)} remaining</span>
-            <span>{isCounting ? "Counting…" : `${percentage.toFixed(2)}% used`}</span>
+            <span>
+              {isCounting ? "Counting…" : `${percentage.toFixed(2)}% used`}
+            </span>
           </div>
         </div>
 
@@ -135,7 +148,11 @@ export const ToolsPanel = memo(function ToolsPanel({
           </div>
           <div className="flex flex-wrap gap-1.5">
             {variables.map((variable) => (
-              <Badge key={variable.id} variant="secondary" className="font-mono font-normal">
+              <Badge
+                key={variable.id}
+                variant="secondary"
+                className="font-mono font-normal"
+              >
                 {variable.name}
               </Badge>
             ))}
@@ -184,7 +201,8 @@ export const ToolsPanel = memo(function ToolsPanel({
             value={separator.id}
             onValueChange={(value) => {
               if (!value) return
-              const next = SEPARATOR_PRESETS[value as keyof typeof SEPARATOR_PRESETS]
+              const next =
+                SEPARATOR_PRESETS[value as keyof typeof SEPARATOR_PRESETS]
               if (!onSeparatorChange(next)) {
                 toast.error("Fix separator errors before changing the format.")
               }
@@ -202,7 +220,8 @@ export const ToolsPanel = memo(function ToolsPanel({
             </SelectContent>
           </Select>
           <div className="border bg-muted/40 p-2 font-mono text-[10px] text-muted-foreground">
-            {separator.openStart}segment{separator.openEnd} … {separator.closeStart}segment
+            {separator.openStart}segment{separator.openEnd} …{" "}
+            {separator.closeStart}segment
             {separator.closeEnd}
           </div>
         </div>

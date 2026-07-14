@@ -51,7 +51,8 @@ const INITIAL_WORKSPACE: PromptWorkspace = {
 }
 
 function createId(prefix: string) {
-  const suffix = globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`
+  const suffix =
+    globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`
   return `${prefix}:${suffix}`
 }
 
@@ -64,13 +65,12 @@ function displayName(name: string) {
 interface WorkspaceActions {
   setContent: (content: string) => void
   addSegment: (name: string, label: string) => void
-  reconcileDiscoveredSegments: (names: string[]) => void
   addVariable: (name: string) => void
   setSelectedModel: (modelId: string) => void
   changeSeparator: (separator: SeparatorDefinition) => boolean
   insertSegment: (
     baseName: string,
-    lineNumber: number,
+    lineNumber: number
   ) => (TextTransaction & { instanceName: string }) | null
   moveSegment: (sourceKey: string, targetLine: number) => TextTransaction | null
   replaceWorkspace: (workspace: PromptWorkspace) => void
@@ -86,7 +86,9 @@ export const useWorkspaceStore = create<WorkspaceStore>()(
       setContent: (content) =>
         set((state) => {
           const parsed = parsePrompt(content, state.separator)
-          const existing = new Set(state.segmentLibrary.map((segment) => segment.name))
+          const existing = new Set(
+            state.segmentLibrary.map((segment) => segment.name)
+          )
           const additions: SegmentDefinition[] = []
 
           for (const name of parsed.discoveredNames) {
@@ -116,28 +118,6 @@ export const useWorkspaceStore = create<WorkspaceStore>()(
             { id: createId("segment"), name, label, origin: "custom" },
           ],
         })),
-      reconcileDiscoveredSegments: (names) =>
-        set((state) => {
-          const existing = new Set(state.segmentLibrary.map((segment) => segment.name))
-          const additions: SegmentDefinition[] = []
-
-          for (const name of names) {
-            if (existing.has(name)) continue
-            const automaticBase = name.match(/^(.*)_\d+$/)?.[1]
-            if (automaticBase && existing.has(automaticBase)) continue
-            existing.add(name)
-            additions.push({
-              id: createId("document-segment"),
-              name,
-              label: displayName(name),
-              origin: "document",
-            })
-          }
-
-          return additions.length
-            ? { segmentLibrary: [...state.segmentLibrary, ...additions] }
-            : state
-        }),
       addVariable: (name) =>
         set((state) => ({
           variables: [...state.variables, { id: createId("variable"), name }],
@@ -145,7 +125,11 @@ export const useWorkspaceStore = create<WorkspaceStore>()(
       setSelectedModel: (selectedModelId) => set({ selectedModelId }),
       changeSeparator: (separator) => {
         const state = get()
-        const migrated = migrateSeparators(state.content, state.separator, separator)
+        const migrated = migrateSeparators(
+          state.content,
+          state.separator,
+          separator
+        )
         if (migrated === null) return false
         set({ content: migrated, separator })
         return true
@@ -156,7 +140,7 @@ export const useWorkspaceStore = create<WorkspaceStore>()(
           state.content,
           baseName,
           lineNumber,
-          state.separator,
+          state.separator
         )
         set({ content: transaction.content })
         return transaction
@@ -167,7 +151,7 @@ export const useWorkspaceStore = create<WorkspaceStore>()(
           state.content,
           sourceKey,
           targetLine,
-          state.separator,
+          state.separator
         )
         if (transaction) set({ content: transaction.content })
         return transaction
@@ -176,7 +160,9 @@ export const useWorkspaceStore = create<WorkspaceStore>()(
       importPlainContent: (content) =>
         set((state) => {
           const parsed = parsePrompt(content, state.separator)
-          const existing = new Set(state.segmentLibrary.map((segment) => segment.name))
+          const existing = new Set(
+            state.segmentLibrary.map((segment) => segment.name)
+          )
           const additions = parsed.discoveredNames
             .filter((name) => !existing.has(name))
             .map<SegmentDefinition>((name) => ({
@@ -202,6 +188,6 @@ export const useWorkspaceStore = create<WorkspaceStore>()(
         separator: state.separator,
         selectedModelId: state.selectedModelId,
       }),
-    },
-  ),
+    }
+  )
 )

@@ -14,7 +14,12 @@ describe("text transactions", () => {
   })
 
   it("inserts exactly three lines and returns the body caret", () => {
-    const transaction = insertSegmentAtLine("", "role", 1, SEPARATOR_PRESETS.html)
+    const transaction = insertSegmentAtLine(
+      "",
+      "role",
+      1,
+      SEPARATOR_PRESETS.html
+    )
     expect(transaction.content).toBe("<role_1>\n\n</role_1>")
     expect(transaction.caretOffset).toBe("<role_1>\n".length)
   })
@@ -24,7 +29,7 @@ describe("text transactions", () => {
     const migrated = migrateSeparators(
       source,
       SEPARATOR_PRESETS.html,
-      SEPARATOR_PRESETS.brackets,
+      SEPARATOR_PRESETS.brackets
     )
     expect(migrated).toBe("[[role]]\nUse <strong>text</strong>.\n[[/role]]")
   })
@@ -37,7 +42,11 @@ describe("text transactions", () => {
 
   it("blocks separator migration when structure is invalid", () => {
     expect(
-      migrateSeparators("<role>\ntext", SEPARATOR_PRESETS.html, SEPARATOR_PRESETS.brackets),
+      migrateSeparators(
+        "<role>\ntext",
+        SEPARATOR_PRESETS.html,
+        SEPARATOR_PRESETS.brackets
+      )
     ).toBeNull()
   })
 })

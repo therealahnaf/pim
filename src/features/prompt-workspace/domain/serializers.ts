@@ -5,7 +5,7 @@ export function serializeEscapedString(content: string) {
 }
 
 function escapePythonLiteral(value: string, escapeBraces: boolean) {
-  let escaped = value.replace(/\\/g, "\\\\").replace(/"""/g, "\\\"\"\"")
+  let escaped = value.replace(/\\/g, "\\\\").replace(/"""/g, '\\"""')
   if (escapeBraces) {
     escaped = escaped.replace(/\{/g, "{{").replace(/\}/g, "}}")
   }
@@ -22,7 +22,9 @@ export function serializeFString(content: string, variables: PromptVariable[]) {
     const start = match.index
     result += escapePythonLiteral(content.slice(cursor, start), true)
     const name = match[1]
-    result += known.has(name) ? `{${name}}` : escapePythonLiteral(match[0], true)
+    result += known.has(name)
+      ? `{${name}}`
+      : escapePythonLiteral(match[0], true)
     cursor = start + match[0].length
   }
 

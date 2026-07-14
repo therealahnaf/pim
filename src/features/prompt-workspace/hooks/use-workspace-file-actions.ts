@@ -105,7 +105,7 @@ export function useWorkspaceFileActions({
         toast.error("The selected file could not be imported.")
       }
     },
-    [importPlainContent, replaceWorkspace],
+    [importPlainContent, replaceWorkspace]
   )
 
   return { copyEscaped, copyFString, copyDocstring, saveMarkdown, importFile }
