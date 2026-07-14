@@ -1,0 +1,158 @@
+import { parsePrompt } from "../domain/parser"
+import type {
+  PromptVariable,
+  SegmentDefinition,
+  SeparatorDefinition,
+} from "../domain/types"
+
+export const PROMPT_LANGUAGE_ID = "prompt-segments"
+const MARKER_OWNER = "prompt-segments"
+type Monaco = typeof import("monaco-editor/esm/vs/editor/editor.api.js")
+
+function escapeRegex(value: string) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+}
+
+function registerLanguage(monaco: Monaco) {
+  if (!monaco.languages.getLanguages().some((language) => language.id === PROMPT_LANGUAGE_ID)) {
+    monaco.languages.register({ id: PROMPT_LANGUAGE_ID })
+  }
+}
+
+export function configurePromptLanguage(
+  monaco: Monaco,
+  separator: SeparatorDefinition,
+  variables: PromptVariable[],
+  segments: SegmentDefinition[],
+) {
+  registerLanguage(monaco)
+
+  const openingPattern = new RegExp(
+    `^\\s*${escapeRegex(separator.openStart)}[A-Za-z][A-Za-z0-9_-]*${escapeRegex(separator.openEnd)}\\s*$`,
+  )
+  const closingPattern = new RegExp(
+    `^\\s*${escapeRegex(separator.closeStart)}[A-Za-z][A-Za-z0-9_-]*${escapeRegex(separator.closeEnd)}\\s*$`,
+  )
+
+  const tokenProvider = monaco.languages.setMonarchTokensProvider(PROMPT_LANGUAGE_ID, {
+    tokenizer: {
+      root: [
+        [closingPattern, "tag"],
+        [openingPattern, "tag"],
+        [/@[A-Za-z_][A-Za-z0-9_]*/, "variable.predefined"],
+      ],
+    },
+  })
+
+  const languageConfiguration = monaco.languages.setLanguageConfiguration(
+    PROMPT_LANGUAGE_ID,
+    {
+      brackets: [
+        [separator.openStart, separator.openEnd],
+        [separator.closeStart, separator.closeEnd],
+      ],
+      autoClosingPairs: [],
+      surroundingPairs: [],
+    },
+  )
+
+  const completionProvider = monaco.languages.registerCompletionItemProvider(
+    PROMPT_LANGUAGE_ID,
+    {
+      triggerCharacters: ["@", separator.openStart.at(-1) ?? separator.openStart],
+      provideCompletionItems(model, position) {
+        const line = model.getLineContent(position.lineNumber)
+        const beforeCursor = line.slice(0, position.column - 1)
+        const variableMatch = beforeCursor.match(/(?:^|\s)@([A-Za-z_][A-Za-z0-9_]*)?$/)
+
+        if (variableMatch) {
+          const partial = variableMatch[1] ?? ""
+          const startColumn = position.column - partial.length
+          return {
+            suggestions: variables.map((variable) => ({
+              label: variable.name,
+              kind: monaco.languages.CompletionItemKind.Variable,
+              insertText: variable.name,
+              filterText: variable.name,
+              range: new monaco.Range(
+                position.lineNumber,
+                startColumn,
+                position.lineNumber,
+                position.column,
+              ),
+              detail: "Prompt variable",
+            })),
+          }
+        }
+
+        const indentation = beforeCursor.length - beforeCursor.trimStart().length
+        const boundaryText = beforeCursor.trimStart()
+        if (!boundaryText.startsWith(separator.openStart)) return { suggestions: [] }
+        const partial = boundaryText.slice(separator.openStart.length)
+        if (!/^[A-Za-z0-9_-]*$/.test(partial)) return { suggestions: [] }
+
+        const startColumn = indentation + separator.openStart.length + 1
+        return {
+          suggestions: segments.map((segment) => ({
+            label: segment.label,
+            kind: monaco.languages.CompletionItemKind.Snippet,
+            insertText: `${segment.name}${separator.openEnd}`,
+            filterText: segment.name,
+            range: new monaco.Range(
+              position.lineNumber,
+              startColumn,
+              position.lineNumber,
+              position.column,
+            ),
+            detail: `Open ${segment.name} segment`,
+          })),
+        }
+      },
+    },
+  )
+
+  const foldingProvider = monaco.languages.registerFoldingRangeProvider(
+    PROMPT_LANGUAGE_ID,
+    {
+      provideFoldingRanges(model) {
+        return parsePrompt(model.getValue(), separator).segments.map((segment) => ({
+          start: segment.fullRange.startLine,
+          end: segment.fullRange.endLine,
+          kind: monaco.languages.FoldingRangeKind.Region,
+        }))
+      },
+    },
+  )
+
+  return () => {
+    tokenProvider.dispose()
+    languageConfiguration.dispose()
+    completionProvider.dispose()
+    foldingProvider.dispose()
+  }
+}
+
+export function updatePromptMarkers(
+  monaco: Monaco,
+  model: Parameters<typeof monaco.editor.setModelMarkers>[0],
+  content: string,
+  separator: SeparatorDefinition,
+) {
+  const parsed = parsePrompt(content, separator)
+  monaco.editor.setModelMarkers(
+    model,
+    MARKER_OWNER,
+    parsed.diagnostics.map((diagnostic) => ({
+      severity:
+        diagnostic.severity === "error"
+          ? monaco.MarkerSeverity.Error
+          : monaco.MarkerSeverity.Warning,
+      message: diagnostic.message,
+      code: diagnostic.code,
+      startLineNumber: diagnostic.range.startLine,
+      startColumn: diagnostic.range.startColumn,
+      endLineNumber: diagnostic.range.endLine,
+      endColumn: diagnostic.range.endColumn,
+    })),
+  )
+}

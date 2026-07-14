@@ -83,7 +83,32 @@ export const useWorkspaceStore = create<WorkspaceStore>()(
   persist(
     (set, get) => ({
       ...INITIAL_WORKSPACE,
-      setContent: (content) => set({ content }),
+      setContent: (content) =>
+        set((state) => {
+          const parsed = parsePrompt(content, state.separator)
+          const existing = new Set(state.segmentLibrary.map((segment) => segment.name))
+          const additions: SegmentDefinition[] = []
+
+          for (const name of parsed.discoveredNames) {
+            if (existing.has(name)) continue
+            const automaticBase = name.match(/^(.*)_\d+$/)?.[1]
+            if (automaticBase && existing.has(automaticBase)) continue
+            existing.add(name)
+            additions.push({
+              id: createId("document-segment"),
+              name,
+              label: displayName(name),
+              origin: "document",
+            })
+          }
+
+          return {
+            content,
+            segmentLibrary: additions.length
+              ? [...state.segmentLibrary, ...additions]
+              : state.segmentLibrary,
+          }
+        }),
       addSegment: (name, label) =>
         set((state) => ({
           segmentLibrary: [

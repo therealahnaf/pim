@@ -399,16 +399,15 @@ The top actions are fully functional and every output format has deterministic e
 2. Implement the top JSON/JavaScript escaped-string Copy with format-specific toast and permission fallback.
 3. Implement pure raw, Markdown, JSON string, Python f-string, and Python docstring serializers.
 4. Convert known `@variables` to f-string expressions while escaping literal braces in a placeholder-safe two-pass transform.
-5. Add content-only Markdown download.
-6. Add lossless `.prompt.json` workspace download with schema version.
-7. Add validated import for workspace JSON, Markdown, and text with a destructive-replace confirmation.
-8. Implement known-separator detection for content-only import and safe failure without state mutation.
-9. Add fixtures containing braces, JSON, nested quotes, backslashes, Unicode, CRLF, triple quotes, trailing backslashes, and variable-like unknown references.
+5. Add Markdown download with hidden versioned workspace metadata for lossless round trips.
+6. Add validated import for app-generated Markdown and plain Markdown/text.
+7. Rebuild discoverable segments for content-only import and fail safely without state mutation.
+8. Add fixtures containing braces, JSON, nested quotes, backslashes, Unicode, CRLF, triple quotes, trailing backslashes, and variable-like unknown references.
 
 ### Automated gate
 
 - Serializer syntax/round-trip fixtures execute generated Python formats with a test interpreter in CI when available.
-- Workspace export → reset → import deep-equality test, excluding intentionally ephemeral UI fields.
+- Workspace Markdown export → import deep-equality test, excluding intentionally ephemeral UI fields.
 - Invalid/oversized/future-schema import tests prove current state is untouched.
 - Clipboard fallback component test.
 - Playwright covers menu actions, download events, preview warnings, and import confirmation.
@@ -419,14 +418,14 @@ The top actions are fully functional and every output format has deterministic e
 2. Open Preview and confirm it exactly matches Monaco and reports diagnostics/tokens.
 3. Use top Copy, paste into a JSON/JavaScript string context, decode it, and compare the result with Monaco.
 4. Copy raw, f-string, and docstring; paste each into its target context and verify it parses to the intended prompt.
-5. Save Markdown and confirm it contains prompt text only.
-6. Save workspace JSON, reset the app, import it, and confirm text, custom definitions, variables, separator, model, and fold state return.
-7. Import malformed JSON and confirm the existing workspace is unchanged.
-8. Import Markdown and confirm content and discoverable segments return, with unavailable metadata clearly defaulted.
+5. Save Markdown and confirm it contains workspace metadata followed by the exact prompt text.
+6. Import that Markdown and confirm text, custom definitions, variables, separator, and model return.
+7. Import malformed metadata and confirm the existing workspace is unchanged.
+8. Import plain Markdown and confirm content and discoverable segments return.
 
 ### Exit criterion
 
-Requirements 15 and 16 are complete, including the additional lossless workspace format required to make “import everything” possible.
+Requirements 15 and 16 are complete, including the lossless Markdown metadata required to make “import everything” possible.
 
 ## Phase 8 — Release hardening
 
@@ -534,7 +533,7 @@ All release acceptance criteria in the PRD and every original requirement have e
 | Tokenizer blocks typing or returns stale counts. | Lazy Web Worker, revision IDs, cancellation, golden fixtures, and threshold performance checks. |
 | Model context metadata becomes stale. | Versioned registry with source/review date; no silent runtime guessing. |
 | “Universal escaping” changes prompt meaning. | Name the top action as JSON/JavaScript escaped copy, escape only what that grammar requires, and keep raw/Python serializers explicitly separate with round-trip tests. |
-| Markdown cannot round-trip all settings. | Separate versioned `.prompt.json` workspace export and clear content-only import behavior. |
+| Markdown cannot round-trip all settings from visible prompt text alone. | Store versioned workspace metadata in a hidden HTML comment and validate it before replacing current state. |
 | Folding identity is unstable after edits. | Reconcile by decoration-tracked ranges/name occurrence; safely unfold when identity is uncertain. |
 | Import or persistence causes data loss. | Parse/validate into a temporary value, replace only on success, keep current state until confirmation, and cap size. |
 

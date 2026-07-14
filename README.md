@@ -1,21 +1,29 @@
-# React + TypeScript + Vite + shadcn/ui
+# Prompt Editor
 
-This is a template for a new Vite project with React, TypeScript, and shadcn/ui.
+A structured prompt workspace built with React, Vite, shadcn/ui, and Monaco Editor.
 
-## Adding components
+It supports draggable and movable prompt segments, structural diagnostics and folding,
+segment and variable completions, exact token counting in a worker, model context limits,
+separator migration, escaped copies, Python exports, preview, and lossless Markdown
+workspace import/export.
 
-To add components to your app, run the following command:
+## Run locally
 
 ```bash
-npx shadcn@latest add button
+npm install
+npm run dev
 ```
 
-This will place the ui components in the `src/components` directory.
+## Quality checks
 
-## Using components
-
-To use the components in your app, import them as follows:
-
-```tsx
-import { Button } from "@/components/ui/button"
+```bash
+npm run lint
+npm run typecheck
+npm test
+npm run build
+npm run test:e2e
 ```
+
+The feature is organized under `src/features/prompt-workspace`: pure domain operations,
+the persisted Zustand store, isolated hooks/workers, Monaco integration, and focused UI
+components. Product decisions and phased delivery criteria live in `docs/`.

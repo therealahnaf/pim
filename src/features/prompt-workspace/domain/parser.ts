@@ -240,6 +240,7 @@ export function parsePrompt(
 
 export function getLineStartOffset(content: string, lineNumber: number) {
   const lines = splitLines(content)
+  if (lineNumber > lines.length) return content.length
   const line = lines[Math.max(0, Math.min(lineNumber - 1, lines.length - 1))]
   return line?.startOffset ?? content.length
 }

@@ -342,7 +342,7 @@ Rules:
 
 #### TOL-02: Token consumption
 
-- Count the canonical, unescaped prompt content; UI metadata and workspace JSON are excluded.
+- Count the canonical, unescaped prompt content; UI and embedded workspace metadata are excluded.
 - Known variable references remain literal `@name` because v1 has no runtime values.
 - Counting runs in a Web Worker and is debounced/cancelable so typing stays responsive.
 - The Tools panel shows `used / total`, percentage, and remaining tokens—not only a progress bar.
@@ -363,11 +363,10 @@ Acceptance:
 
 #### TOL-04: Separator selection
 
-- The separator select shows named presets plus Custom.
+- The separator select shows the supported named presets.
 - Changing separators migrates every currently valid boundary atomically while preserving names, bodies, line endings, and raw text.
-- Migration is blocked when structural errors make a safe rewrite impossible; the user receives links to the relevant lines.
-- The complete migration is one undoable editor transaction.
-- Custom field changes provide a live example before apply.
+- Migration is blocked when structural errors make a safe rewrite impossible; the user receives a clear error.
+- The complete migration is applied atomically.
 
 ### 7.4 System actions
 
@@ -384,17 +383,14 @@ Acceptance:
 - Preview opens a modal containing the exact canonical prompt in a read-only, selectable monospace view.
 - It displays selected model, used/total tokens, and diagnostic count.
 - When errors exist, preview remains available but shows a prominent warning that export may be structurally invalid.
-- Preview includes `Copy raw prompt` for users who want the unescaped canonical text.
 - Workspace metadata and folding state are not shown in the final prompt.
 
 #### SYS-03: Export
 
 The Export menu contains:
 
-1. Save prompt as Markdown (`.md`): canonical prompt text only.
-2. Save workspace (`.prompt.json`): the complete versioned `PromptWorkspace`, required for lossless import.
-3. Copy submenu:
-   - Copy raw prompt.
+1. Save prompt as Markdown (`.md`): a hidden versioned metadata comment followed by the canonical prompt text.
+2. Copy submenu:
    - Copy as Python f-string: known `@name` references become `{name}`; all literal braces, backslashes, and triple quotes are escaped deterministically.
    - Copy as Python docstring: a valid triple-quoted Python string with backslashes and embedded triple quotes escaped; `@name` remains literal.
 
@@ -402,18 +398,14 @@ All serializers are pure functions with fixture and round-trip tests. No export 
 
 #### SYS-04: Import
 
-- Import accepts `.prompt.json` for a lossless workspace restore and `.md`/`.txt` for content-only import.
-- Workspace JSON is validated by schema version, types, supported separator, size, and duplicate IDs/names.
-- A content-only import attempts to detect a known separator preset; otherwise it uses the current separator and surfaces diagnostics.
-- Content-only import rebuilds discovered segment definitions but cannot restore unused variables, unused custom segments, a selected model, or folding state.
-- Import into a non-empty workspace requires confirmation and is one undoable/apply operation where technically possible.
+- Import accepts `.md`/`.txt`. Markdown created by the app restores the complete workspace from its hidden metadata; plain files import content and discover segments.
+- Embedded workspace metadata is validated by schema version, types, supported separator, and size.
 - Invalid files show a useful error and leave the current workspace unchanged.
 
 #### SYS-05: Local persistence
 
 - Autosave the workspace locally after changes using a versioned storage key.
 - Restore on reload.
-- Provide “Reset workspace” behind confirmation.
 - Corrupt persisted data falls back safely and offers the invalid payload for download rather than crashing startup.
 
 ## 8. Parser and editing rules
@@ -460,7 +452,7 @@ The plan proceeds with these explicit decisions so implementation is not blocked
 | Duplicate counters | Whether the first occurrence is unnumbered was unspecified. | Every palette drop uses `_1`, `_2`, `_3`, starting at 1. Manual unnumbered blocks remain valid. |
 | Segment naming characters | Built-in mock labels use spaces/hyphens, while serialized rules were not defined. | Separate display labels from serialized names; names allow letters, digits, `_`, and `-`, but start with a letter. |
 | Top copy escaping | No single escaping scheme is correct for JSON, Markdown, and Python. | Follow the written requirement with an explicit JSON/JavaScript escaped-string top action. Raw, f-string, and docstring copies remain separately named so their behavior is predictable. |
-| “Import everything” vs Markdown-only export | Markdown prompt text cannot restore unused variables, model, library, or fold state. | Add a lossless `.prompt.json` workspace export; `.md` remains content-only. |
+| “Import everything” vs Markdown-only export | Markdown prompt text alone cannot restore unused variables, model, or library. | Embed validated, versioned workspace metadata in an HTML comment at the top of the `.md`; the visible prompt remains ordinary Markdown text. |
 | Variable output | Variable values and preview substitution were not specified. | Store names and insert literal `@name`; no value substitution in v1. |
 | Separator matching | Inline prompt content may legitimately contain HTML-like text. | Only full delimiter lines are structural. |
 | Segment nesting | Moving and folding nested blocks was not specified. | Top-level segments only in v1; nesting produces a diagnostic. |

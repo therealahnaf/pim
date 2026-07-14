@@ -1,0 +1,245 @@
+import {
+  forwardRef,
+  memo,
+  useCallback,
+  useEffect,
+  useImperativeHandle,
+  useReducer,
+  useState,
+} from "react"
+import Editor, { type OnMount } from "@monaco-editor/react"
+import { useDroppable } from "@dnd-kit/core"
+import type { editor } from "monaco-editor"
+
+import { cn } from "@/lib/utils"
+
+import type {
+  ParseResult,
+  PromptVariable,
+  SegmentDefinition,
+  SeparatorDefinition,
+} from "../domain/types"
+import {
+  configurePromptLanguage,
+  PROMPT_LANGUAGE_ID,
+  updatePromptMarkers,
+} from "../monaco/register-prompt-language"
+import "../monaco/setup-monaco"
+import { SegmentMoveHandle } from "./segment-move-handle"
+
+type Monaco = typeof import("monaco-editor/esm/vs/editor/editor.api.js")
+
+export interface PromptEditorHandle {
+  setDropClientY: (clientY: number) => number
+  clearDropLine: () => void
+  revealOffset: (offset: number) => void
+  getLastLine: () => number
+}
+
+interface PromptEditorProps {
+  content: string
+  parsed: ParseResult
+  separator: SeparatorDefinition
+  variables: PromptVariable[]
+  segments: SegmentDefinition[]
+  onChange: (content: string) => void
+}
+
+function PromptEditorComponent(
+  { content, parsed, separator, variables, segments, onChange }: PromptEditorProps,
+  ref: React.ForwardedRef<PromptEditorHandle>,
+) {
+  const [editorInstance, setEditorInstance] = useState<editor.IStandaloneCodeEditor | null>(
+    null,
+  )
+  const [monacoInstance, setMonacoInstance] = useState<Monaco | null>(null)
+  const [dropLine, setDropLine] = useState<number | null>(null)
+  const [layoutRevision, refreshLayout] = useReducer((value) => value + 1, 0)
+  const { setNodeRef, isOver } = useDroppable({ id: "prompt-editor-drop" })
+
+  const handleMount = useCallback<OnMount>((mountedEditor, mountedMonaco) => {
+    setEditorInstance(mountedEditor)
+    setMonacoInstance(mountedMonaco)
+    mountedEditor.focus()
+  }, [])
+
+  useEffect(() => {
+    if (!editorInstance) return
+    const scroll = editorInstance.onDidScrollChange(refreshLayout)
+    const layout = editorInstance.onDidLayoutChange(refreshLayout)
+    const contentSize = editorInstance.onDidContentSizeChange(refreshLayout)
+    return () => {
+      scroll.dispose()
+      layout.dispose()
+      contentSize.dispose()
+    }
+  }, [editorInstance])
+
+  useEffect(() => {
+    if (!editorInstance || !monacoInstance) return
+    const disposeLanguage = configurePromptLanguage(
+      monacoInstance,
+      separator,
+      variables,
+      segments,
+    )
+    const model = editorInstance.getModel()
+    if (model) monacoInstance.editor.setModelLanguage(model, PROMPT_LANGUAGE_ID)
+    return disposeLanguage
+  }, [editorInstance, monacoInstance, segments, separator, variables])
+
+  useEffect(() => {
+    const model = editorInstance?.getModel()
+    if (!editorInstance || !model || model.getValue() === content) return
+    editorInstance.pushUndoStop()
+    editorInstance.executeEdits("prompt-workspace", [
+      {
+        range: model.getFullModelRange(),
+        text: content,
+        forceMoveMarkers: true,
+      },
+    ])
+    editorInstance.pushUndoStop()
+  }, [content, editorInstance])
+
+  useEffect(() => {
+    if (!editorInstance || !monacoInstance) return
+    const timer = window.setTimeout(() => {
+      const model = editorInstance.getModel()
+      if (model) updatePromptMarkers(monacoInstance, model, content, separator)
+    }, 150)
+    return () => window.clearTimeout(timer)
+  }, [content, editorInstance, monacoInstance, separator])
+
+  const resolveDropLine = useCallback(
+    (clientY: number) => {
+      if (!editorInstance) return 1
+      const model = editorInstance.getModel()
+      const node = editorInstance.getDomNode()
+      if (!model || !node) return 1
+      const bounds = node.getBoundingClientRect()
+      if (clientY >= bounds.bottom) return model.getLineCount() + 1
+      const target = editorInstance.getTargetAtClientPoint(bounds.left + 100, clientY)
+      const line = target?.position?.lineNumber ?? model.getLineCount()
+      const lineTop = editorInstance.getTopForLineNumber(line) - editorInstance.getScrollTop()
+      const relativeY = clientY - bounds.top
+      const lineHeight = editorInstance.getOption(
+        monacoInstance?.editor.EditorOption.lineHeight ?? 67,
+      ) as number
+      return relativeY > lineTop + lineHeight / 2 ? line + 1 : line
+    },
+    [editorInstance, monacoInstance],
+  )
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      setDropClientY(clientY) {
+        const line = resolveDropLine(clientY)
+        setDropLine(line)
+        return line
+      },
+      clearDropLine() {
+        setDropLine(null)
+      },
+      revealOffset(offset) {
+        window.requestAnimationFrame(() => {
+          const model = editorInstance?.getModel()
+          if (!editorInstance || !model) return
+          const position = model.getPositionAt(Math.min(offset, model.getValueLength()))
+          editorInstance.setPosition(position)
+          editorInstance.revealPositionInCenterIfOutsideViewport(position)
+          editorInstance.focus()
+        })
+      },
+      getLastLine() {
+        return (editorInstance?.getModel()?.getLineCount() ?? 0) + 1
+      },
+    }),
+    [editorInstance, resolveDropLine],
+  )
+
+  const handlePositions = editorInstance
+    ? parsed.segments.map((segment) => ({
+      key: segment.key,
+      name: segment.name,
+      top:
+        editorInstance.getTopForLineNumber(segment.fullRange.startLine) -
+        editorInstance.getScrollTop(),
+      revision: layoutRevision,
+    }))
+    : []
+
+  let dropLineTop: number | null = null
+  if (editorInstance && dropLine !== null) {
+    const model = editorInstance.getModel()
+    if (model) {
+      dropLineTop =
+        dropLine > model.getLineCount()
+          ? editorInstance.getContentHeight() - editorInstance.getScrollTop()
+          : editorInstance.getTopForLineNumber(dropLine) - editorInstance.getScrollTop()
+      void layoutRevision
+    }
+  }
+
+  const handleChange = useCallback(
+    (value: string | undefined) => onChange(value ?? ""),
+    [onChange],
+  )
+
+  return (
+    <div
+      ref={setNodeRef}
+      className={cn(
+        "relative h-full min-h-0 overflow-hidden bg-background transition-shadow",
+        isOver && "ring-2 ring-primary/30 ring-inset",
+      )}
+      data-testid="prompt-editor-drop"
+    >
+      <Editor
+        defaultValue={content}
+        language={PROMPT_LANGUAGE_ID}
+        onChange={handleChange}
+        onMount={handleMount}
+        loading={<div className="p-4 text-sm text-muted-foreground">Loading editor…</div>}
+        options={{
+          automaticLayout: true,
+          minimap: { enabled: false },
+          glyphMargin: true,
+          folding: true,
+          showFoldingControls: "always",
+          lineNumbersMinChars: 3,
+          lineDecorationsWidth: 18,
+          padding: { top: 12, bottom: 18 },
+          fontSize: 14,
+          lineHeight: 24,
+          scrollBeyondLastLine: false,
+          renderLineHighlight: "line",
+          wordWrap: "on",
+          tabSize: 2,
+          accessibilitySupport: "auto",
+          fixedOverflowWidgets: true,
+        }}
+      />
+
+      {handlePositions.map((position) => (
+        <SegmentMoveHandle
+          key={position.key}
+          segmentKey={position.key}
+          name={position.name}
+          top={position.top + 2}
+        />
+      ))}
+
+      {dropLineTop !== null && (
+        <div
+          className="pointer-events-none absolute right-0 left-14 z-30 h-0.5 bg-primary"
+          style={{ top: dropLineTop }}
+          aria-hidden="true"
+        />
+      )}
+    </div>
+  )
+}
+
+export const PromptEditor = memo(forwardRef(PromptEditorComponent))
