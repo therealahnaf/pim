@@ -23,6 +23,41 @@ function registerLanguage(monaco: Monaco) {
   }
 }
 
+export type PromptCompletionContext =
+  | { kind: "variable"; partial: string; startColumn: number }
+  | { kind: "segment"; partial: string; startColumn: number }
+
+export function getPromptCompletionContext(
+  beforeCursor: string,
+  separator: SeparatorDefinition
+): PromptCompletionContext | null {
+  const variableMatch = beforeCursor.match(
+    /(?:^|\s)@([A-Za-z_][A-Za-z0-9_]*)?$/
+  )
+
+  if (variableMatch) {
+    const partial = variableMatch[1] ?? ""
+    return {
+      kind: "variable",
+      partial,
+      startColumn: beforeCursor.length - partial.length + 1,
+    }
+  }
+
+  const indentation = beforeCursor.length - beforeCursor.trimStart().length
+  const boundaryText = beforeCursor.trimStart()
+  if (!boundaryText.startsWith(separator.openStart)) return null
+
+  const partial = boundaryText.slice(separator.openStart.length)
+  if (!/^[A-Za-z0-9_-]*$/.test(partial)) return null
+
+  return {
+    kind: "segment",
+    partial,
+    startColumn: indentation + separator.openStart.length + 1,
+  }
+}
+
 export function configurePromptLanguage(
   monaco: Monaco,
   separator: SeparatorDefinition,
@@ -73,13 +108,9 @@ export function configurePromptLanguage(
       provideCompletionItems(model, position) {
         const line = model.getLineContent(position.lineNumber)
         const beforeCursor = line.slice(0, position.column - 1)
-        const variableMatch = beforeCursor.match(
-          /(?:^|\s)@([A-Za-z_][A-Za-z0-9_]*)?$/
-        )
+        const context = getPromptCompletionContext(beforeCursor, separator)
 
-        if (variableMatch) {
-          const partial = variableMatch[1] ?? ""
-          const startColumn = position.column - partial.length
+        if (context?.kind === "variable") {
           return {
             suggestions: variables.map((variable) => ({
               label: variable.name,
@@ -88,7 +119,7 @@ export function configurePromptLanguage(
               filterText: variable.name,
               range: new monaco.Range(
                 position.lineNumber,
-                startColumn,
+                context.startColumn,
                 position.lineNumber,
                 position.column
               ),
@@ -97,15 +128,8 @@ export function configurePromptLanguage(
           }
         }
 
-        const indentation =
-          beforeCursor.length - beforeCursor.trimStart().length
-        const boundaryText = beforeCursor.trimStart()
-        if (!boundaryText.startsWith(separator.openStart))
-          return { suggestions: [] }
-        const partial = boundaryText.slice(separator.openStart.length)
-        if (!/^[A-Za-z0-9_-]*$/.test(partial)) return { suggestions: [] }
+        if (context?.kind !== "segment") return { suggestions: [] }
 
-        const startColumn = indentation + separator.openStart.length + 1
         return {
           suggestions: segments.map((segment) => ({
             label: segment.label,
@@ -114,7 +138,7 @@ export function configurePromptLanguage(
             filterText: segment.name,
             range: new monaco.Range(
               position.lineNumber,
-              startColumn,
+              context.startColumn,
               position.lineNumber,
               position.column
             ),

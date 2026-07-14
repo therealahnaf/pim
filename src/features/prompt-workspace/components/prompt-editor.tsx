@@ -21,6 +21,7 @@ import type {
 } from "../domain/types"
 import {
   configurePromptLanguage,
+  getPromptCompletionContext,
   PROMPT_LANGUAGE_ID,
   updatePromptMarkers,
 } from "../monaco/register-prompt-language"
@@ -93,6 +94,41 @@ function PromptEditorComponent(
     if (model) monacoInstance.editor.setModelLanguage(model, PROMPT_LANGUAGE_ID)
     return disposeLanguage
   }, [editorInstance, monacoInstance, segments, separator, variables])
+
+  useEffect(() => {
+    if (!editorInstance) return
+
+    const segmentTrigger = separator.openStart.at(-1) ?? separator.openStart
+    let triggerTimer: number | null = null
+    const subscription = editorInstance.onDidChangeModelContent((event) => {
+      if (event.changes.length !== 1) return
+      const insertedText = event.changes[0]?.text
+      if (insertedText !== "@" && insertedText !== segmentTrigger) return
+
+      if (triggerTimer !== null) window.clearTimeout(triggerTimer)
+      triggerTimer = window.setTimeout(() => {
+        const model = editorInstance.getModel()
+        const position = editorInstance.getPosition()
+        if (!model || !position) return
+
+        const beforeCursor = model
+          .getLineContent(position.lineNumber)
+          .slice(0, position.column - 1)
+        if (!getPromptCompletionContext(beforeCursor, separator)) return
+
+        editorInstance.trigger(
+          "prompt-workspace",
+          "editor.action.triggerSuggest",
+          null
+        )
+      }, 0)
+    })
+
+    return () => {
+      subscription.dispose()
+      if (triggerTimer !== null) window.clearTimeout(triggerTimer)
+    }
+  }, [editorInstance, separator])
 
   useEffect(() => {
     const model = editorInstance?.getModel()
@@ -224,7 +260,10 @@ function PromptEditorComponent(
           minimap: { enabled: false },
           glyphMargin: true,
           folding: true,
+          foldingStrategy: "auto",
           showFoldingControls: "always",
+          suggestOnTriggerCharacters: true,
+          wordBasedSuggestions: "off",
           lineNumbersMinChars: 3,
           lineDecorationsWidth: 18,
           padding: { top: 12, bottom: 18 },

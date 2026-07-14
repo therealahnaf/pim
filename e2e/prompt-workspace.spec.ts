@@ -96,3 +96,41 @@ test("exports and restores the complete workspace from Markdown", async ({
     page.getByRole("button", { name: "Temporary Segment" })
   ).toHaveCount(0)
 })
+
+test("shows variable suggestions when typing @", async ({ page }) => {
+  await page.goto("/")
+  await page.locator(".monaco-editor .view-lines").click()
+  await page.keyboard.press("Control+A")
+  await page.keyboard.type("@")
+
+  const suggestions = page.locator(".suggest-widget.visible")
+  await expect(suggestions).toBeVisible()
+  await expect(suggestions).toContainText("name")
+  await expect(suggestions).toContainText("birth_date")
+  await expect(suggestions).toContainText("age")
+})
+
+test("shows segment suggestions when typing the opening separator", async ({
+  page,
+}) => {
+  await page.goto("/")
+  await page.locator(".monaco-editor .view-lines").click()
+  await page.keyboard.press("Control+A")
+  await page.keyboard.type("<")
+
+  const suggestions = page.locator(".suggest-widget.visible")
+  await expect(suggestions).toBeVisible()
+  await expect(suggestions).toContainText("Role")
+  await expect(suggestions).toContainText("Personality")
+  await expect(suggestions).toContainText("Main task")
+})
+
+test("shows folding controls and collapses a complete segment", async ({
+  page,
+}) => {
+  await page.goto("/")
+  const expandedControls = page.locator(".codicon-folding-expanded")
+  await expect(expandedControls.first()).toBeVisible()
+  await expandedControls.first().click()
+  await expect(page.locator(".codicon-folding-collapsed").first()).toBeVisible()
+})
