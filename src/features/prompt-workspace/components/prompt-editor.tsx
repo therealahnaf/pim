@@ -29,7 +29,7 @@ import {
   PROMPT_LANGUAGE_ID,
   updatePromptMarkers,
 } from "../monaco/register-prompt-language"
-import "../monaco/setup-monaco"
+import { PROMPT_EDITOR_THEME_NAMES } from "../monaco/setup-monaco"
 import { SegmentMoveHandle } from "./segment-move-handle"
 
 type Monaco = typeof import("monaco-editor/esm/vs/editor/editor.api.js")
@@ -423,7 +423,11 @@ function PromptEditorComponent(
       <Editor
         defaultValue={content}
         language={PROMPT_LANGUAGE_ID}
-        theme={resolvedTheme === "light" ? "light" : "vs-dark"}
+        theme={
+          resolvedTheme === "light"
+            ? PROMPT_EDITOR_THEME_NAMES.light
+            : PROMPT_EDITOR_THEME_NAMES.dark
+        }
         onChange={handleChange}
         onMount={handleMount}
         loading={

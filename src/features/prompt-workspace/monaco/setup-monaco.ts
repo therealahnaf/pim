@@ -5,6 +5,11 @@ import "monaco-editor/esm/vs/editor/contrib/snippet/browser/snippetController2.j
 import "monaco-editor/esm/vs/editor/contrib/suggest/browser/suggestController.js"
 import EditorWorker from "monaco-editor/esm/vs/editor/editor.worker?worker"
 
+import {
+  PROMPT_EDITOR_THEME_NAMES,
+  registerPromptEditorThemes,
+} from "./prompt-editor-theme"
+
 interface MonacoEnvironmentConfig {
   getWorker: () => Worker
 }
@@ -18,5 +23,6 @@ environment.MonacoEnvironment = {
 }
 
 loader.config({ monaco: monaco as typeof import("monaco-editor") })
+registerPromptEditorThemes(monaco)
 
-export { monaco }
+export { monaco, PROMPT_EDITOR_THEME_NAMES }

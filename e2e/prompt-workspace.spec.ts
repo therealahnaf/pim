@@ -14,6 +14,27 @@ async function editorLines(page: Page) {
     .then((lines) => lines.map((line) => line.replaceAll("\u00a0", " ")))
 }
 
+async function editorBackgroundMatchesCss(page: Page) {
+  return page.locator(".monaco-editor").evaluate((editor) => {
+    const canvas = document.createElement("canvas")
+    canvas.width = 1
+    canvas.height = 1
+    const context = canvas.getContext("2d", { willReadFrequently: true })
+    if (!context) return false
+    const rgba = (color: string) => {
+      context.clearRect(0, 0, 1, 1)
+      context.fillStyle = color.trim()
+      context.fillRect(0, 0, 1, 1)
+      return Array.from(context.getImageData(0, 0, 1, 1).data).join(",")
+    }
+    const editorBackground = getComputedStyle(editor).backgroundColor
+    const sourceBackground = getComputedStyle(
+      document.documentElement
+    ).getPropertyValue("--background")
+    return rgba(editorBackground) === rgba(sourceBackground)
+  })
+}
+
 test("defaults to dark theme and persists the header toggle", async ({
   page,
 }) => {
@@ -21,12 +42,14 @@ test("defaults to dark theme and persists the header toggle", async ({
 
   await expect(page.locator("html")).toHaveClass(/dark/)
   await expect(page.locator(".monaco-editor.vs-dark")).toBeVisible()
+  await expect.poll(() => editorBackgroundMatchesCss(page)).toBe(true)
   await expect(
     page.getByLabel("Request-specific", { exact: true })
   ).toHaveCount(0)
 
   await page.getByRole("button", { name: "Switch to light theme" }).click()
   await expect(page.locator("html")).not.toHaveClass(/dark/)
+  await expect.poll(() => editorBackgroundMatchesCss(page)).toBe(true)
   await expect(
     page.getByRole("button", { name: "Switch to dark theme" })
   ).toBeVisible()
