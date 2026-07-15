@@ -6,8 +6,9 @@ import { Check, Plus, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 
-import type { SegmentDefinition } from "../domain/types"
+import type { PromptShortcut, SegmentDefinition } from "../domain/types"
 import { isValidSegmentName, toSegmentName } from "../domain/validation"
+import { ShortcutSection } from "./shortcut-section"
 
 interface DraggableSegmentProps {
   segment: SegmentDefinition
@@ -46,13 +47,17 @@ const DraggableSegment = memo(function DraggableSegment({
 
 interface SegmentPanelProps {
   segments: SegmentDefinition[]
+  shortcuts: PromptShortcut[]
   onAddSegment: (name: string, label: string) => void
+  onAddShortcut: (text: string) => void
   sourcePrefix: string
 }
 
 export const SegmentPanel = memo(function SegmentPanel({
   segments,
+  shortcuts,
   onAddSegment,
+  onAddShortcut,
   sourcePrefix,
 }: SegmentPanelProps) {
   const [isAdding, setIsAdding] = useState(false)
@@ -172,6 +177,12 @@ export const SegmentPanel = memo(function SegmentPanel({
             </div>
           )}
         </div>
+
+        <ShortcutSection
+          idPrefix={sourcePrefix}
+          shortcuts={shortcuts}
+          onAddShortcut={onAddShortcut}
+        />
       </div>
     </section>
   )

@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils"
 
 import type {
   ParseResult,
+  PromptShortcut,
   PromptVariable,
   SegmentDefinition,
   SeparatorDefinition,
@@ -43,6 +44,7 @@ interface PromptEditorProps {
   separator: SeparatorDefinition
   variables: PromptVariable[]
   segments: SegmentDefinition[]
+  shortcuts: PromptShortcut[]
   onChange: (content: string) => void
 }
 
@@ -53,6 +55,7 @@ function PromptEditorComponent(
     separator,
     variables,
     segments,
+    shortcuts,
     onChange,
   }: PromptEditorProps,
   ref: React.ForwardedRef<PromptEditorHandle>
@@ -88,12 +91,20 @@ function PromptEditorComponent(
       monacoInstance,
       separator,
       variables,
-      segments
+      segments,
+      shortcuts
     )
     const model = editorInstance.getModel()
     if (model) monacoInstance.editor.setModelLanguage(model, PROMPT_LANGUAGE_ID)
     return disposeLanguage
-  }, [editorInstance, monacoInstance, segments, separator, variables])
+  }, [
+    editorInstance,
+    monacoInstance,
+    segments,
+    separator,
+    shortcuts,
+    variables,
+  ])
 
   useEffect(() => {
     if (!editorInstance) return
@@ -103,7 +114,12 @@ function PromptEditorComponent(
     const subscription = editorInstance.onDidChangeModelContent((event) => {
       if (event.changes.length !== 1) return
       const insertedText = event.changes[0]?.text
-      if (insertedText !== "@" && insertedText !== segmentTrigger) return
+      if (
+        insertedText !== "@" &&
+        insertedText !== "\\" &&
+        insertedText !== segmentTrigger
+      )
+        return
 
       if (triggerTimer !== null) window.clearTimeout(triggerTimer)
       triggerTimer = window.setTimeout(() => {

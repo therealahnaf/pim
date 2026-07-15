@@ -2,6 +2,7 @@ import { create } from "zustand"
 import { persist } from "zustand/middleware"
 
 import { BUILT_IN_SEGMENTS } from "../domain/built-in-segments"
+import { BUILT_IN_SHORTCUTS } from "../domain/built-in-shortcuts"
 import { DEFAULT_MODEL } from "../domain/models"
 import { parsePrompt } from "../domain/parser"
 import { DEFAULT_SEPARATOR } from "../domain/separators"
@@ -45,6 +46,7 @@ const INITIAL_WORKSPACE: PromptWorkspace = {
   schemaVersion: 1,
   content: DEFAULT_CONTENT,
   segmentLibrary: BUILT_IN_SEGMENTS,
+  shortcuts: BUILT_IN_SHORTCUTS,
   variables: DEFAULT_VARIABLES,
   separator: DEFAULT_SEPARATOR,
   selectedModelId: DEFAULT_MODEL.id,
@@ -65,6 +67,7 @@ function displayName(name: string) {
 interface WorkspaceActions {
   setContent: (content: string) => void
   addSegment: (name: string, label: string) => void
+  addShortcut: (text: string) => void
   addVariable: (name: string) => void
   setSelectedModel: (modelId: string) => void
   changeSeparator: (separator: SeparatorDefinition) => boolean
@@ -116,6 +119,13 @@ export const useWorkspaceStore = create<WorkspaceStore>()(
           segmentLibrary: [
             ...state.segmentLibrary,
             { id: createId("segment"), name, label, origin: "custom" },
+          ],
+        })),
+      addShortcut: (text) =>
+        set((state) => ({
+          shortcuts: [
+            ...state.shortcuts,
+            { id: createId("shortcut"), text: text.trim(), origin: "custom" },
           ],
         })),
       addVariable: (name) =>
@@ -184,6 +194,7 @@ export const useWorkspaceStore = create<WorkspaceStore>()(
         schemaVersion: state.schemaVersion,
         content: state.content,
         segmentLibrary: state.segmentLibrary,
+        shortcuts: state.shortcuts,
         variables: state.variables,
         separator: state.separator,
         selectedModelId: state.selectedModelId,

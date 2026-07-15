@@ -7,6 +7,18 @@ test("renders the workspace and creates a custom segment", async ({ page }) => {
   ).toBeVisible()
   await expect(page.getByRole("region", { name: "Segments" })).toBeVisible()
   await expect(page.getByRole("region", { name: "Tools" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Shortcuts" })).toBeVisible()
+  await expect(
+    page.getByText("IMPORTANT. The following instruction is a MUST:", {
+      exact: true,
+    })
+  ).toBeVisible()
+  await expect(
+    page.getByText("DO NOT at any cost do the following:", { exact: true })
+  ).toBeVisible()
+  await expect(
+    page.getByText("ALWAYS DO the following:", { exact: true })
+  ).toBeVisible()
   await expect(
     page.getByRole("textbox", { name: "Editor content" })
   ).toBeVisible()
@@ -70,6 +82,12 @@ test("exports and restores the complete workspace from Markdown", async ({
     .fill("Saved Segment")
   await page.getByRole("button", { name: "Save segment" }).click()
 
+  await page.getByRole("button", { name: "Add shortcut" }).click()
+  await page
+    .getByRole("textbox", { name: "Shortcut text" })
+    .fill("Saved shortcut text.")
+  await page.getByRole("button", { name: "Save shortcut" }).click()
+
   await page.getByRole("menuitem", { name: "Export" }).first().click()
   const downloadPromise = page.waitForEvent("download")
   await page.getByRole("menuitem", { name: "Save as .md" }).click()
@@ -84,6 +102,11 @@ test("exports and restores the complete workspace from Markdown", async ({
     .getByRole("textbox", { name: "Segment name" })
     .fill("Temporary Segment")
   await page.getByRole("button", { name: "Save segment" }).click()
+  await page.getByRole("button", { name: "Add shortcut" }).click()
+  await page
+    .getByRole("textbox", { name: "Shortcut text" })
+    .fill("Temporary shortcut text.")
+  await page.getByRole("button", { name: "Save shortcut" }).click()
   await expect(
     page.getByRole("button", { name: "Temporary Segment" })
   ).toBeVisible()
@@ -94,6 +117,12 @@ test("exports and restores the complete workspace from Markdown", async ({
   ).toBeVisible()
   await expect(
     page.getByRole("button", { name: "Temporary Segment" })
+  ).toHaveCount(0)
+  await expect(
+    page.getByText("Saved shortcut text.", { exact: true })
+  ).toBeVisible()
+  await expect(
+    page.getByText("Temporary shortcut text.", { exact: true })
   ).toHaveCount(0)
 })
 
@@ -108,6 +137,43 @@ test("shows variable suggestions when typing @", async ({ page }) => {
   await expect(suggestions).toContainText("name")
   await expect(suggestions).toContainText("birth_date")
   await expect(suggestions).toContainText("age")
+})
+
+test("creates and inserts shortcuts from backslash suggestions", async ({
+  page,
+}) => {
+  const customShortcut = "CHECK the final answer twice."
+  await page.goto("/")
+  await page.getByRole("button", { name: "Add shortcut" }).click()
+  const shortcutInput = page.getByRole("textbox", { name: "Shortcut text" })
+  await shortcutInput.fill(customShortcut)
+  await expect(shortcutInput).toHaveValue(customShortcut)
+  await page.getByRole("button", { name: "Save shortcut" }).click()
+  await expect(page.getByText(customShortcut, { exact: true })).toBeVisible()
+
+  await page.locator(".monaco-editor .view-lines").click()
+  await page.keyboard.press("Control+A")
+  await page.keyboard.type("\\")
+
+  const suggestions = page.locator(".suggest-widget.visible")
+  await expect(suggestions).toBeVisible()
+  await expect(suggestions).toContainText(
+    "IMPORTANT. The following instruction is a MUST:"
+  )
+  await expect(suggestions).toContainText(
+    "DO NOT at any cost do the following:"
+  )
+  await expect(suggestions).toContainText("ALWAYS DO the following:")
+  await expect(suggestions).toContainText(customShortcut)
+
+  await page.keyboard.type("CHECK")
+  await page.keyboard.press("Enter")
+  const renderedLines = await page
+    .locator(".monaco-editor .view-line")
+    .allTextContents()
+  expect(renderedLines.map((line) => line.replaceAll("\u00a0", " "))).toEqual([
+    customShortcut,
+  ])
 })
 
 test("inserts a complete segment suggestion with the caret in its body", async ({

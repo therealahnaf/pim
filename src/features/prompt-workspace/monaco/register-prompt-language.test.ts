@@ -28,6 +28,26 @@ describe("getPromptCompletionContext", () => {
     ).toBeNull()
   })
 
+  it("recognizes shortcut triggers at token boundaries", () => {
+    expect(getPromptCompletionContext("\\", SEPARATOR_PRESETS.html)).toEqual({
+      kind: "shortcut",
+      partial: "",
+      startColumn: 2,
+      triggerColumn: 1,
+    })
+    expect(
+      getPromptCompletionContext("Use \\DO", SEPARATOR_PRESETS.html)
+    ).toEqual({
+      kind: "shortcut",
+      partial: "DO",
+      startColumn: 6,
+      triggerColumn: 5,
+    })
+    expect(
+      getPromptCompletionContext("C:\\temp", SEPARATOR_PRESETS.html)
+    ).toBeNull()
+  })
+
   it("recognizes segment boundaries for every separator preset", () => {
     expect(getPromptCompletionContext("  <ro", SEPARATOR_PRESETS.html)).toEqual(
       {

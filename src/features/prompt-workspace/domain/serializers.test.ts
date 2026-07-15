@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import { BUILT_IN_SEGMENTS } from "./built-in-segments"
+import { BUILT_IN_SHORTCUTS } from "./built-in-shortcuts"
 import {
   serializeDocstring,
   serializeEscapedString,
@@ -35,6 +36,7 @@ describe("serializers", () => {
       schemaVersion: 1 as const,
       content: "<role>\nHello 🌍\n</role>",
       segmentLibrary: BUILT_IN_SEGMENTS,
+      shortcuts: BUILT_IN_SHORTCUTS,
       variables: [{ id: "name", name: "name" }],
       separator: DEFAULT_SEPARATOR,
       selectedModelId: "gpt-4.1-nano",

@@ -1,5 +1,6 @@
 import { z } from "zod"
 
+import { BUILT_IN_SHORTCUTS } from "./built-in-shortcuts"
 import { SEPARATOR_PRESETS } from "./separators"
 import type { PromptWorkspace } from "./types"
 
@@ -15,6 +16,12 @@ const variableSchema = z.object({
   name: z.string().min(1),
 })
 
+const shortcutSchema = z.object({
+  id: z.string().min(1),
+  text: z.string().trim().min(1),
+  origin: z.enum(["built-in", "custom"]),
+})
+
 const separatorSchema = z.object({
   id: z.enum(["html", "mustache", "brackets"]),
   label: z.string(),
@@ -28,6 +35,7 @@ export const workspaceSchema = z.object({
   schemaVersion: z.literal(1),
   content: z.string().max(2_000_000),
   segmentLibrary: z.array(segmentSchema),
+  shortcuts: z.array(shortcutSchema).optional(),
   variables: z.array(variableSchema),
   separator: separatorSchema,
   selectedModelId: z.string().min(1),
@@ -75,7 +83,11 @@ export function parseWorkspaceFile(
     )
     if (!parsed.success) return null
     const separator = SEPARATOR_PRESETS[parsed.data.separator.id]
-    return { ...parsed.data, separator }
+    return {
+      ...parsed.data,
+      shortcuts: parsed.data.shortcuts ?? BUILT_IN_SHORTCUTS,
+      separator,
+    }
   } catch {
     return null
   }

@@ -12,6 +12,14 @@ export interface PromptVariable {
   name: string
 }
 
+export type ShortcutOrigin = "built-in" | "custom"
+
+export interface PromptShortcut {
+  id: string
+  text: string
+  origin: ShortcutOrigin
+}
+
 export type SeparatorId = "html" | "mustache" | "brackets"
 
 export interface SeparatorDefinition {
@@ -73,6 +81,7 @@ export interface PromptWorkspace {
   schemaVersion: 1
   content: string
   segmentLibrary: SegmentDefinition[]
+  shortcuts: PromptShortcut[]
   variables: PromptVariable[]
   separator: SeparatorDefinition
   selectedModelId: string

@@ -1,5 +1,6 @@
 import { parsePrompt } from "../domain/parser"
 import type {
+  PromptShortcut,
   PromptVariable,
   SegmentDefinition,
   SeparatorDefinition,
@@ -25,6 +26,12 @@ function registerLanguage(monaco: Monaco) {
 
 export type PromptCompletionContext =
   | { kind: "variable"; partial: string; startColumn: number }
+  | {
+      kind: "shortcut"
+      partial: string
+      startColumn: number
+      triggerColumn: number
+    }
   | { kind: "segment"; partial: string; startColumn: number }
 
 export function getPromptCompletionContext(
@@ -41,6 +48,17 @@ export function getPromptCompletionContext(
       kind: "variable",
       partial,
       startColumn: beforeCursor.length - partial.length + 1,
+    }
+  }
+
+  const shortcutMatch = beforeCursor.match(/(?:^|\s)\\([^\s\\]*)$/)
+  if (shortcutMatch) {
+    const triggerColumn = beforeCursor.lastIndexOf("\\") + 1
+    return {
+      kind: "shortcut",
+      partial: shortcutMatch[1] ?? "",
+      startColumn: triggerColumn + 1,
+      triggerColumn,
     }
   }
 
@@ -70,7 +88,8 @@ export function configurePromptLanguage(
   monaco: Monaco,
   separator: SeparatorDefinition,
   variables: PromptVariable[],
-  segments: SegmentDefinition[]
+  segments: SegmentDefinition[],
+  shortcuts: PromptShortcut[]
 ) {
   registerLanguage(monaco)
 
@@ -111,6 +130,7 @@ export function configurePromptLanguage(
     {
       triggerCharacters: [
         "@",
+        "\\",
         separator.openStart.at(-1) ?? separator.openStart,
       ],
       provideCompletionItems(model, position) {
@@ -132,6 +152,38 @@ export function configurePromptLanguage(
                 position.column
               ),
               detail: "Prompt variable",
+            })),
+          }
+        }
+
+        if (context?.kind === "shortcut") {
+          return {
+            suggestions: shortcuts.map((shortcut) => ({
+              label: shortcut.text,
+              kind: monaco.languages.CompletionItemKind.Text,
+              insertText: shortcut.text,
+              filterText: shortcut.text,
+              range: new monaco.Range(
+                position.lineNumber,
+                context.startColumn,
+                position.lineNumber,
+                position.column
+              ),
+              additionalTextEdits: [
+                {
+                  range: new monaco.Range(
+                    position.lineNumber,
+                    context.triggerColumn,
+                    position.lineNumber,
+                    context.startColumn
+                  ),
+                  text: "",
+                },
+              ],
+              detail:
+                shortcut.origin === "built-in"
+                  ? "Built-in shortcut"
+                  : "Custom shortcut",
             })),
           }
         }

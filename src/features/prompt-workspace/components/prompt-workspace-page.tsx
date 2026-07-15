@@ -58,11 +58,13 @@ export function PromptWorkspacePage() {
   const {
     content,
     segmentLibrary,
+    shortcuts,
     variables,
     separator,
     selectedModelId,
     setContent,
     addSegment,
+    addShortcut,
     addVariable,
     setSelectedModel,
     changeSeparator,
@@ -74,11 +76,13 @@ export function PromptWorkspacePage() {
     useShallow((state) => ({
       content: state.content,
       segmentLibrary: state.segmentLibrary,
+      shortcuts: state.shortcuts,
       variables: state.variables,
       separator: state.separator,
       selectedModelId: state.selectedModelId,
       setContent: state.setContent,
       addSegment: state.addSegment,
+      addShortcut: state.addShortcut,
       addVariable: state.addVariable,
       setSelectedModel: state.setSelectedModel,
       changeSeparator: state.changeSeparator,
@@ -100,11 +104,12 @@ export function PromptWorkspacePage() {
       schemaVersion: 1,
       content,
       segmentLibrary,
+      shortcuts,
       variables,
       separator,
       selectedModelId,
     }),
-    [content, segmentLibrary, selectedModelId, separator, variables]
+    [content, segmentLibrary, selectedModelId, separator, shortcuts, variables]
   )
   const { copyEscaped, copyFString, copyDocstring, saveMarkdown, importFile } =
     useWorkspaceFileActions({ workspace, replaceWorkspace, importPlainContent })
@@ -181,7 +186,9 @@ export function PromptWorkspacePage() {
             <aside className="hidden min-h-0 border-r lg:block">
               <SegmentPanel
                 segments={segmentLibrary}
+                shortcuts={shortcuts}
                 onAddSegment={addSegment}
+                onAddShortcut={addShortcut}
                 sourcePrefix="desktop"
               />
             </aside>
@@ -204,6 +211,7 @@ export function PromptWorkspacePage() {
                   separator={separator}
                   variables={variables}
                   segments={segmentLibrary}
+                  shortcuts={shortcuts}
                   onChange={setContent}
                 />
               </Suspense>
@@ -232,7 +240,9 @@ export function PromptWorkspacePage() {
               </SheetHeader>
               <SegmentPanel
                 segments={segmentLibrary}
+                shortcuts={shortcuts}
                 onAddSegment={addSegment}
+                onAddShortcut={addShortcut}
                 sourcePrefix="mobile"
               />
             </SheetContent>
