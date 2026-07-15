@@ -37,11 +37,15 @@ describe("SegmentPanel", () => {
       screen.getByRole("textbox", { name: "Segment name" }),
       "Audience Profile"
     )
+    await user.click(
+      screen.getByRole("checkbox", { name: "Request-specific segment" })
+    )
     await user.click(screen.getByRole("button", { name: "Save segment" }))
 
     expect(onAddSegment).toHaveBeenCalledWith(
       "audience_profile",
-      "Audience Profile"
+      "Audience Profile",
+      true
     )
   })
 

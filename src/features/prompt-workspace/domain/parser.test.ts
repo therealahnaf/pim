@@ -52,4 +52,22 @@ describe("parsePrompt", () => {
     expect(result.segments[0]?.name).toBe("role")
     expect(result.segments[0]?.bodyRange.startOffset).toBe(10)
   })
+
+  it("parses Markdown headings as boundaries with nested levels", () => {
+    const result = parsePrompt(
+      "## Context\nParent text\n### Details\nNested text\n## Task\nDo it",
+      SEPARATOR_PRESETS.markdown
+    )
+
+    expect(result.segments.map((segment) => segment.name)).toEqual([
+      "context",
+      "details",
+      "task",
+    ])
+    expect(result.segments[0]?.headingLevel).toBe(2)
+    expect(result.segments[0]?.fullRange.endOffset).toBe(
+      result.segments[2]?.fullRange.startOffset
+    )
+    expect(result.segments.every((segment) => !segment.closingRange)).toBe(true)
+  })
 })

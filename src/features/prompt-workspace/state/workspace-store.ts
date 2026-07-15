@@ -3,8 +3,9 @@ import { persist } from "zustand/middleware"
 
 import { BUILT_IN_SEGMENTS } from "../domain/built-in-segments"
 import { BUILT_IN_SHORTCUTS } from "../domain/built-in-shortcuts"
-import { DEFAULT_MODEL } from "../domain/models"
+import { DEFAULT_MODEL, getModel, getModelsForProvider } from "../domain/models"
 import { parsePrompt } from "../domain/parser"
+import { configureSegmentLibraryForProvider } from "../domain/provider-presets"
 import { DEFAULT_SEPARATOR } from "../domain/separators"
 import {
   insertSegmentAtLine,
@@ -15,6 +16,7 @@ import {
 import type {
   PromptVariable,
   PromptWorkspace,
+  ProviderId,
   SegmentDefinition,
   SeparatorDefinition,
 } from "../domain/types"
@@ -49,7 +51,9 @@ const INITIAL_WORKSPACE: PromptWorkspace = {
   shortcuts: BUILT_IN_SHORTCUTS,
   variables: DEFAULT_VARIABLES,
   separator: DEFAULT_SEPARATOR,
+  selectedProviderId: DEFAULT_MODEL.providerId,
   selectedModelId: DEFAULT_MODEL.id,
+  lockedSegmentNames: [],
 }
 
 function createId(prefix: string) {
@@ -66,10 +70,12 @@ function displayName(name: string) {
 
 interface WorkspaceActions {
   setContent: (content: string) => void
-  addSegment: (name: string, label: string) => void
+  addSegment: (name: string, label: string, requestSpecific: boolean) => void
   addShortcut: (text: string) => void
   addVariable: (name: string) => void
   setSelectedModel: (modelId: string) => void
+  setProvider: (providerId: ProviderId) => void
+  toggleSegmentLock: (name: string) => void
   changeSeparator: (separator: SeparatorDefinition) => boolean
   insertSegment: (
     baseName: string,
@@ -114,11 +120,17 @@ export const useWorkspaceStore = create<WorkspaceStore>()(
               : state.segmentLibrary,
           }
         }),
-      addSegment: (name, label) =>
+      addSegment: (name, label, requestSpecific) =>
         set((state) => ({
           segmentLibrary: [
             ...state.segmentLibrary,
-            { id: createId("segment"), name, label, origin: "custom" },
+            {
+              id: createId("segment"),
+              name,
+              label,
+              origin: "custom",
+              requestSpecific,
+            },
           ],
         })),
       addShortcut: (text) =>
@@ -132,9 +144,31 @@ export const useWorkspaceStore = create<WorkspaceStore>()(
         set((state) => ({
           variables: [...state.variables, { id: createId("variable"), name }],
         })),
-      setSelectedModel: (selectedModelId) => set({ selectedModelId }),
+      setSelectedModel: (selectedModelId) => {
+        const model = getModel(selectedModelId)
+        set({ selectedModelId: model.id, selectedProviderId: model.providerId })
+      },
+      setProvider: (selectedProviderId) =>
+        set((state) => {
+          const firstModel = getModelsForProvider(selectedProviderId)[0]
+          return {
+            selectedProviderId,
+            selectedModelId: firstModel?.id ?? state.selectedModelId,
+            segmentLibrary: configureSegmentLibraryForProvider(
+              state.segmentLibrary,
+              selectedProviderId
+            ),
+          }
+        }),
+      toggleSegmentLock: (name) =>
+        set((state) => ({
+          lockedSegmentNames: state.lockedSegmentNames.includes(name)
+            ? state.lockedSegmentNames.filter((item) => item !== name)
+            : [...state.lockedSegmentNames, name],
+        })),
       changeSeparator: (separator) => {
         const state = get()
+        if (state.lockedSegmentNames.length) return false
         const migrated = migrateSeparators(
           state.content,
           state.separator,
@@ -157,6 +191,8 @@ export const useWorkspaceStore = create<WorkspaceStore>()(
       },
       moveSegment: (sourceKey, targetLine) => {
         const state = get()
+        const sourceName = sourceKey.slice(0, sourceKey.lastIndexOf(":"))
+        if (state.lockedSegmentNames.includes(sourceName)) return null
         const transaction = moveSegmentToLine(
           state.content,
           sourceKey,
@@ -189,7 +225,37 @@ export const useWorkspaceStore = create<WorkspaceStore>()(
     }),
     {
       name: "prompt-editor-workspace-v1",
-      version: 1,
+      version: 2,
+      migrate: (persistedState) => {
+        const state = persistedState as Partial<PromptWorkspace>
+        const builtInsByName = new Map(
+          BUILT_IN_SEGMENTS.map((segment) => [segment.name, segment])
+        )
+        const selectedModelId = state.selectedModelId ?? DEFAULT_MODEL.id
+        return {
+          schemaVersion: 1 as const,
+          content: state.content ?? INITIAL_WORKSPACE.content,
+          segmentLibrary: (state.segmentLibrary ?? BUILT_IN_SEGMENTS).map(
+            (segment) => {
+              const builtIn = builtInsByName.get(segment.name)
+              return {
+                ...segment,
+                recommendedRole:
+                  segment.recommendedRole ?? builtIn?.recommendedRole,
+                requestSpecific:
+                  segment.requestSpecific ?? builtIn?.requestSpecific,
+              }
+            }
+          ),
+          shortcuts: state.shortcuts ?? BUILT_IN_SHORTCUTS,
+          variables: state.variables ?? INITIAL_WORKSPACE.variables,
+          separator: state.separator ?? DEFAULT_SEPARATOR,
+          selectedModelId,
+          selectedProviderId:
+            state.selectedProviderId ?? getModel(selectedModelId).providerId,
+          lockedSegmentNames: state.lockedSegmentNames ?? [],
+        }
+      },
       partialize: (state) => ({
         schemaVersion: state.schemaVersion,
         content: state.content,
@@ -197,7 +263,9 @@ export const useWorkspaceStore = create<WorkspaceStore>()(
         shortcuts: state.shortcuts,
         variables: state.variables,
         separator: state.separator,
+        selectedProviderId: state.selectedProviderId,
         selectedModelId: state.selectedModelId,
+        lockedSegmentNames: state.lockedSegmentNames,
       }),
     }
   )

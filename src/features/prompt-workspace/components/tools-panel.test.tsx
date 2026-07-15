@@ -14,13 +14,18 @@ describe("ToolsPanel", () => {
       <ToolsPanel
         idPrefix="test"
         model={DEFAULT_MODEL}
+        providerId="openai"
         tokenCount={42}
         isCounting={false}
+        isTokenEstimate={false}
         variables={[{ id: "name", name: "name" }]}
         separator={DEFAULT_SEPARATOR}
+        duplicateIssues={[]}
         onModelChange={vi.fn()}
+        onProviderChange={vi.fn()}
         onAddVariable={onAddVariable}
         onSeparatorChange={() => true}
+        onCopyFixRequest={vi.fn()}
       />
     )
 

@@ -70,6 +70,13 @@ describe("getPromptCompletionContext", () => {
       partial: "guard",
       startColumn: 3,
     })
+    expect(
+      getPromptCompletionContext("## Ro", SEPARATOR_PRESETS.markdown)
+    ).toEqual({
+      kind: "segment",
+      partial: "Ro",
+      startColumn: 4,
+    })
   })
 
   it("does not offer segments from prose or closing boundaries", () => {
@@ -89,5 +96,8 @@ describe("getPromptCompletionContext", () => {
     expect(
       createSegmentCompletionSnippet("role", SEPARATOR_PRESETS.brackets)
     ).toBe("role]]\n$0\n[[/role]]")
+    expect(
+      createSegmentCompletionSnippet("main_task", SEPARATOR_PRESETS.markdown)
+    ).toBe("Main Task\n$0")
   })
 })

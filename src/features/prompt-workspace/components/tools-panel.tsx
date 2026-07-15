@@ -1,5 +1,5 @@
 import { memo, useCallback, useState } from "react"
-import { Plus } from "lucide-react"
+import { ExternalLink, Plus } from "lucide-react"
 import { toast } from "sonner"
 
 import { Badge } from "@/components/ui/badge"
@@ -16,25 +16,34 @@ import {
 } from "@/components/ui/select"
 import { Separator } from "@/components/ui/separator"
 
-import { MODEL_REGISTRY } from "../domain/models"
+import { getModelsForProvider } from "../domain/models"
+import { getProviderPreset, PROVIDER_PRESETS } from "../domain/provider-presets"
 import { SEPARATOR_PRESETS } from "../domain/separators"
 import type {
   ModelDefinition,
+  ProviderId,
   PromptVariable,
   SeparatorDefinition,
 } from "../domain/types"
 import { isSnakeCase, validateVariableName } from "../domain/validation"
+import type { DuplicateIssue } from "../domain/duplicate-detection"
+import { DuplicateIssuesPanel } from "./duplicate-issues-panel"
 
 interface ToolsPanelProps {
   idPrefix: string
   model: ModelDefinition
+  providerId: ProviderId
   tokenCount: number
   isCounting: boolean
+  isTokenEstimate: boolean
   variables: PromptVariable[]
   separator: SeparatorDefinition
+  duplicateIssues: DuplicateIssue[]
   onModelChange: (modelId: string) => void
+  onProviderChange: (providerId: ProviderId) => void
   onAddVariable: (name: string) => void
   onSeparatorChange: (separator: SeparatorDefinition) => boolean
+  onCopyFixRequest: (issues: DuplicateIssue[]) => void
 }
 
 function formatNumber(value: number) {
@@ -44,19 +53,26 @@ function formatNumber(value: number) {
 export const ToolsPanel = memo(function ToolsPanel({
   idPrefix,
   model,
+  providerId,
   tokenCount,
   isCounting,
+  isTokenEstimate,
   variables,
   separator,
+  duplicateIssues,
   onModelChange,
+  onProviderChange,
   onAddVariable,
   onSeparatorChange,
+  onCopyFixRequest,
 }: ToolsPanelProps) {
   const [isAddingVariable, setIsAddingVariable] = useState(false)
   const [variableName, setVariableName] = useState("")
   const [variableError, setVariableError] = useState<string | null>(null)
   const percentage = Math.min((tokenCount / model.contextWindow) * 100, 100)
   const remaining = Math.max(model.contextWindow - tokenCount, 0)
+  const providerPreset = getProviderPreset(providerId)
+  const providerModels = getModelsForProvider(providerId)
 
   const commitVariable = useCallback(() => {
     const error = validateVariableName(
@@ -91,6 +107,58 @@ export const ToolsPanel = memo(function ToolsPanel({
 
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
         <div className="space-y-2">
+          <Label htmlFor={`${idPrefix}-provider`}>Provider preset</Label>
+          <Select
+            value={providerId}
+            onValueChange={(value) =>
+              value && onProviderChange(value as ProviderId)
+            }
+          >
+            <SelectTrigger id={`${idPrefix}-provider`} className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {Object.values(PROVIDER_PRESETS).map((preset) => (
+                <SelectItem key={preset.id} value={preset.id}>
+                  {preset.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <div className="space-y-2 border bg-muted/30 p-2 text-[10px] text-muted-foreground">
+            <p>{providerPreset.description}</p>
+            <div className="flex flex-wrap gap-1">
+              {providerPreset.segments.map((segment) => (
+                <Badge
+                  key={segment.name}
+                  variant="outline"
+                  className="rounded-sm px-1 py-0 font-mono text-[9px] font-normal"
+                >
+                  {segment.name} → {segment.role}
+                </Badge>
+              ))}
+            </div>
+            <div className="flex items-center justify-between">
+              <span>
+                Recommends{" "}
+                {SEPARATOR_PRESETS[providerPreset.recommendedSeparatorId].label}
+              </span>
+              <a
+                href={providerPreset.documentationUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 underline-offset-2 hover:underline"
+              >
+                Guidance <ExternalLink className="size-2.5" />
+              </a>
+            </div>
+            <p>Recommendations only; existing prompt content is unchanged.</p>
+          </div>
+        </div>
+
+        <Separator />
+
+        <div className="space-y-2">
           <Label htmlFor={`${idPrefix}-model`}>Model</Label>
           <Select
             value={model.id}
@@ -100,7 +168,7 @@ export const ToolsPanel = memo(function ToolsPanel({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {MODEL_REGISTRY.map((item) => (
+              {providerModels.map((item) => (
                 <SelectItem key={item.id} value={item.id}>
                   {item.label}
                 </SelectItem>
@@ -126,7 +194,9 @@ export const ToolsPanel = memo(function ToolsPanel({
           <div className="flex justify-between text-[11px] text-muted-foreground">
             <span>{formatNumber(remaining)} remaining</span>
             <span>
-              {isCounting ? "Counting…" : `${percentage.toFixed(2)}% used`}
+              {isCounting
+                ? "Counting…"
+                : `${percentage.toFixed(2)}% used${isTokenEstimate ? " · estimate" : ""}`}
             </span>
           </div>
         </div>
@@ -204,7 +274,9 @@ export const ToolsPanel = memo(function ToolsPanel({
               const next =
                 SEPARATOR_PRESETS[value as keyof typeof SEPARATOR_PRESETS]
               if (!onSeparatorChange(next)) {
-                toast.error("Fix separator errors before changing the format.")
+                toast.error(
+                  "Unlock segments and fix separator errors before changing the format."
+                )
               }
             }}
           >
@@ -221,10 +293,22 @@ export const ToolsPanel = memo(function ToolsPanel({
           </Select>
           <div className="border bg-muted/40 p-2 font-mono text-[10px] text-muted-foreground">
             {separator.openStart}segment{separator.openEnd} …{" "}
-            {separator.closeStart}segment
-            {separator.closeEnd}
+            {separator.mode === "paired"
+              ? `${separator.closeStart}segment${separator.closeEnd}`
+              : "content continues until the next heading"}
           </div>
+          <p className="text-[10px] text-muted-foreground">
+            Lines beginning with <code className="font-mono">//</code> are
+            project comments and are excluded from output.
+          </p>
         </div>
+
+        <Separator />
+
+        <DuplicateIssuesPanel
+          issues={duplicateIssues}
+          onCopyFixRequest={onCopyFixRequest}
+        />
       </div>
     </section>
   )

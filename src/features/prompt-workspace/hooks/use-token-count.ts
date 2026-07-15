@@ -1,17 +1,21 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 
 import type { ModelDefinition } from "../domain/types"
 
 interface TokenResponse {
   requestId: number
-  count: number
+  counts: Record<string, number>
 }
 
-export function useTokenCount(content: string, model: ModelDefinition) {
+export function useTokenCounts(
+  contents: Record<string, string>,
+  model: ModelDefinition
+) {
   const workerRef = useRef<Worker | null>(null)
   const requestIdRef = useRef(0)
-  const [count, setCount] = useState(0)
+  const [counts, setCounts] = useState<Record<string, number>>({})
   const [isCounting, setIsCounting] = useState(true)
+  const serializedContents = useMemo(() => JSON.stringify(contents), [contents])
 
   useEffect(() => {
     const worker = new Worker(
@@ -23,7 +27,7 @@ export function useTokenCount(content: string, model: ModelDefinition) {
     workerRef.current = worker
     worker.onmessage = (event: MessageEvent<TokenResponse>) => {
       if (event.data.requestId !== requestIdRef.current) return
-      setCount(event.data.count)
+      setCounts(event.data.counts)
       setIsCounting(false)
     }
 
@@ -40,13 +44,18 @@ export function useTokenCount(content: string, model: ModelDefinition) {
       setIsCounting(true)
       workerRef.current?.postMessage({
         requestId,
-        content,
+        contents: Object.entries(contents),
         encoding: model.encoding,
+        mode: model.tokenCountMode,
       })
     }, 120)
 
     return () => window.clearTimeout(timer)
-  }, [content, model.encoding])
+  }, [contents, model.encoding, model.tokenCountMode, serializedContents])
 
-  return { count, isCounting }
+  return {
+    counts,
+    isCounting,
+    isEstimate: model.tokenCountMode === "estimate",
+  }
 }

@@ -1,10 +1,14 @@
 export type SegmentOrigin = "built-in" | "custom" | "document"
+export type ProviderId = "openai" | "anthropic" | "google"
+export type PromptRole = "system" | "user" | "assistant"
 
 export interface SegmentDefinition {
   id: string
   name: string
   label: string
   origin: SegmentOrigin
+  requestSpecific?: boolean
+  recommendedRole?: PromptRole
 }
 
 export interface PromptVariable {
@@ -20,15 +24,17 @@ export interface PromptShortcut {
   origin: ShortcutOrigin
 }
 
-export type SeparatorId = "html" | "mustache" | "brackets"
+export type SeparatorId = "html" | "mustache" | "brackets" | "markdown"
 
 export interface SeparatorDefinition {
   id: SeparatorId
   label: string
+  mode: "paired" | "heading"
   openStart: string
   openEnd: string
   closeStart: string
   closeEnd: string
+  headingLevel?: number
 }
 
 export interface TextRange {
@@ -45,8 +51,9 @@ export interface ParsedSegment {
   name: string
   openingRange: TextRange
   bodyRange: TextRange
-  closingRange: TextRange
+  closingRange?: TextRange
   fullRange: TextRange
+  headingLevel?: number
 }
 
 export type DiagnosticCode =
@@ -73,8 +80,24 @@ export interface ParseResult {
 export interface ModelDefinition {
   id: string
   label: string
+  providerId: ProviderId
   contextWindow: number
   encoding: "o200k_base"
+  tokenCountMode: "local-tokenizer" | "estimate"
+}
+
+export interface ProviderPreset {
+  id: ProviderId
+  label: string
+  description: string
+  recommendedSeparatorId: SeparatorId
+  documentationUrl: string
+  segments: Array<{
+    name: string
+    label: string
+    role: PromptRole
+    requestSpecific: boolean
+  }>
 }
 
 export interface PromptWorkspace {
@@ -84,5 +107,7 @@ export interface PromptWorkspace {
   shortcuts: PromptShortcut[]
   variables: PromptVariable[]
   separator: SeparatorDefinition
+  selectedProviderId: ProviderId
   selectedModelId: string
+  lockedSegmentNames: string[]
 }

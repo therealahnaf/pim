@@ -1,4 +1,4 @@
-import { isValidSegmentName } from "./validation"
+import { isValidSegmentName, toSegmentName } from "./validation"
 import type {
   ParseResult,
   PromptDiagnostic,
@@ -144,10 +144,70 @@ function potentialBoundaryDiagnostic(
   return null
 }
 
+function parseMarkdownPrompt(content: string): ParseResult {
+  const lines = splitLines(content)
+  const headings = lines.flatMap((line) => {
+    const match = line.text.match(/^(\s*)(#{1,6})\s+(.+?)\s*$/)
+    if (!match) return []
+    const name = toSegmentName(match[3] ?? "")
+    if (!isValidSegmentName(name)) return []
+    return [
+      {
+        line,
+        level: match[2]?.length ?? 1,
+        name,
+        range: lineRange(line, match[1]?.length ?? 0, line.text.trim().length),
+      },
+    ]
+  })
+  const occurrences = new Map<string, number>()
+  const segments: ParseResult["segments"] = headings.map((heading, index) => {
+    const nextBoundary = headings
+      .slice(index + 1)
+      .find((candidate) => candidate.level <= heading.level)
+    const endOffset = nextBoundary?.line.startOffset ?? content.length
+    const endLine = nextBoundary
+      ? Math.max(heading.line.number, nextBoundary.line.number - 1)
+      : (lines.at(-1)?.number ?? heading.line.number)
+    const occurrence = (occurrences.get(heading.name) ?? 0) + 1
+    occurrences.set(heading.name, occurrence)
+
+    return {
+      key: `${heading.name}:${occurrence}`,
+      name: heading.name,
+      openingRange: heading.range,
+      bodyRange: {
+        startOffset: heading.line.endIncludingBreak,
+        endOffset,
+        startLine: heading.line.number + 1,
+        startColumn: 1,
+        endLine,
+        endColumn: 1,
+      },
+      fullRange: {
+        startOffset: heading.line.startOffset,
+        endOffset,
+        startLine: heading.line.number,
+        startColumn: 1,
+        endLine,
+        endColumn: 1,
+      },
+      headingLevel: heading.level,
+    }
+  })
+
+  return {
+    segments,
+    diagnostics: [],
+    discoveredNames: [...new Set(headings.map((heading) => heading.name))],
+  }
+}
+
 export function parsePrompt(
   content: string,
   separator: SeparatorDefinition
 ): ParseResult {
+  if (separator.mode === "heading") return parseMarkdownPrompt(content)
   const lines = splitLines(content)
   const segments: ParseResult["segments"] = []
   const diagnostics: PromptDiagnostic[] = []

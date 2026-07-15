@@ -49,4 +49,28 @@ describe("text transactions", () => {
       )
     ).toBeNull()
   })
+
+  it("inserts and migrates boundary-based Markdown without closing headings", () => {
+    const inserted = insertSegmentAtLine(
+      "",
+      "main_task",
+      1,
+      SEPARATOR_PRESETS.markdown
+    )
+    expect(inserted.content).toBe("## Main Task 1\n\n")
+
+    const markdown = migrateSeparators(
+      "<role>\nText\n</role>",
+      SEPARATOR_PRESETS.html,
+      SEPARATOR_PRESETS.markdown
+    )
+    expect(markdown).toBe("## Role\nText\n")
+    expect(
+      migrateSeparators(
+        "## Role\nText",
+        SEPARATOR_PRESETS.markdown,
+        SEPARATOR_PRESETS.html
+      )
+    ).toBe("<role>\nText\n</role>\n")
+  })
 })

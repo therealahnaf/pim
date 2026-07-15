@@ -41,6 +41,13 @@ const DraggableSegment = memo(function DraggableSegment({
       {...attributes}
     >
       <span className="truncate">{segment.label}</span>
+      {segment.requestSpecific && (
+        <span
+          className="ml-auto size-1.5 shrink-0 rounded-full bg-amber-500"
+          title="Request-specific"
+          aria-label="Request-specific"
+        />
+      )}
     </Button>
   )
 })
@@ -48,7 +55,7 @@ const DraggableSegment = memo(function DraggableSegment({
 interface SegmentPanelProps {
   segments: SegmentDefinition[]
   shortcuts: PromptShortcut[]
-  onAddSegment: (name: string, label: string) => void
+  onAddSegment: (name: string, label: string, requestSpecific: boolean) => void
   onAddShortcut: (text: string) => void
   sourcePrefix: string
 }
@@ -63,12 +70,14 @@ export const SegmentPanel = memo(function SegmentPanel({
   const [isAdding, setIsAdding] = useState(false)
   const [label, setLabel] = useState("")
   const [error, setError] = useState<string | null>(null)
+  const [requestSpecific, setRequestSpecific] = useState(false)
   const committingRef = useRef(false)
 
   const cancel = useCallback(() => {
     setIsAdding(false)
     setLabel("")
     setError(null)
+    setRequestSpecific(false)
   }, [])
 
   const commit = useCallback(() => {
@@ -84,12 +93,12 @@ export const SegmentPanel = memo(function SegmentPanel({
     }
 
     committingRef.current = true
-    onAddSegment(name, label.trim())
+    onAddSegment(name, label.trim(), requestSpecific)
     cancel()
     window.setTimeout(() => {
       committingRef.current = false
     }, 0)
-  }, [cancel, label, onAddSegment, segments])
+  }, [cancel, label, onAddSegment, requestSpecific, segments])
 
   return (
     <section
@@ -171,6 +180,15 @@ export const SegmentPanel = memo(function SegmentPanel({
                   {toSegmentName(label)}
                 </p>
               )}
+              <label className="mt-1.5 flex items-center gap-1.5 text-[10px] text-muted-foreground">
+                <input
+                  type="checkbox"
+                  className="size-3 accent-primary"
+                  checked={requestSpecific}
+                  onChange={(event) => setRequestSpecific(event.target.checked)}
+                />
+                Request-specific segment
+              </label>
               {error && (
                 <p className="mt-1 text-[10px] text-destructive">{error}</p>
               )}

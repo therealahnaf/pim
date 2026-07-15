@@ -5,6 +5,7 @@ import {
   useEffect,
   useImperativeHandle,
   useReducer,
+  useRef,
   useState,
 } from "react"
 import Editor, { type OnMount } from "@monaco-editor/react"
@@ -13,6 +14,7 @@ import type { editor } from "monaco-editor"
 
 import { cn } from "@/lib/utils"
 
+import type { CacheFriendlyPrefix } from "../domain/cache-analysis"
 import type {
   ParseResult,
   PromptShortcut,
@@ -45,7 +47,13 @@ interface PromptEditorProps {
   variables: PromptVariable[]
   segments: SegmentDefinition[]
   shortcuts: PromptShortcut[]
+  segmentTokenCounts: Record<string, number>
+  tokenCountsAreEstimates: boolean
+  cachePrefix: CacheFriendlyPrefix
+  lockedSegmentNames: string[]
   onChange: (content: string) => void
+  onToggleSegmentLock: (name: string) => void
+  onLockedEdit: () => void
 }
 
 function PromptEditorComponent(
@@ -56,7 +64,13 @@ function PromptEditorComponent(
     variables,
     segments,
     shortcuts,
+    segmentTokenCounts,
+    tokenCountsAreEstimates,
+    cachePrefix,
+    lockedSegmentNames,
     onChange,
+    onToggleSegmentLock,
+    onLockedEdit,
   }: PromptEditorProps,
   ref: React.ForwardedRef<PromptEditorHandle>
 ) {
@@ -65,6 +79,11 @@ function PromptEditorComponent(
   const [monacoInstance, setMonacoInstance] = useState<Monaco | null>(null)
   const [dropLine, setDropLine] = useState<number | null>(null)
   const [layoutRevision, refreshLayout] = useReducer((value) => value + 1, 0)
+  const [lockedEditRevision, markLockedEdit] = useReducer(
+    (value) => value + 1,
+    0
+  )
+  const lockedEditRevertingRef = useRef(false)
   const { setNodeRef, isOver } = useDroppable({ id: "prompt-editor-drop" })
 
   const handleMount = useCallback<OnMount>((mountedEditor, mountedMonaco) => {
@@ -109,7 +128,10 @@ function PromptEditorComponent(
   useEffect(() => {
     if (!editorInstance) return
 
-    const segmentTrigger = separator.openStart.at(-1) ?? separator.openStart
+    const segmentTrigger =
+      separator.mode === "heading"
+        ? "#"
+        : (separator.openStart.at(-1) ?? separator.openStart)
     let triggerTimer: number | null = null
     const subscription = editorInstance.onDidChangeModelContent((event) => {
       if (event.changes.length !== 1) return
@@ -147,6 +169,44 @@ function PromptEditorComponent(
   }, [editorInstance, separator])
 
   useEffect(() => {
+    if (!editorInstance || lockedSegmentNames.length === 0) return
+    const subscription = editorInstance.onDidChangeModelContent((event) => {
+      if (lockedEditRevertingRef.current) {
+        lockedEditRevertingRef.current = false
+        return
+      }
+      const lockedRanges = parsed.segments
+        .filter((segment) => lockedSegmentNames.includes(segment.name))
+        .map((segment) => segment.fullRange)
+      const touchesLockedSegment = event.changes.some((change) =>
+        lockedRanges.some((range) => {
+          const changeEnd = change.rangeOffset + change.rangeLength
+          if (change.rangeLength === 0) {
+            return (
+              change.rangeOffset >= range.startOffset &&
+              change.rangeOffset <= range.endOffset
+            )
+          }
+          return (
+            change.rangeOffset < range.endOffset &&
+            changeEnd > range.startOffset
+          )
+        })
+      )
+      if (!touchesLockedSegment) return
+
+      window.setTimeout(() => {
+        lockedEditRevertingRef.current = true
+        editorInstance.trigger("prompt-workspace", "undo", null)
+        markLockedEdit()
+        onLockedEdit()
+      }, 0)
+    })
+
+    return () => subscription.dispose()
+  }, [editorInstance, lockedSegmentNames, onLockedEdit, parsed.segments])
+
+  useEffect(() => {
     const model = editorInstance?.getModel()
     if (!editorInstance || !model || model.getValue() === content) return
     editorInstance.pushUndoStop()
@@ -159,6 +219,33 @@ function PromptEditorComponent(
     ])
     editorInstance.pushUndoStop()
   }, [content, editorInstance])
+
+  useEffect(() => {
+    if (!editorInstance || !monacoInstance) return
+    const model = editorInstance.getModel()
+    if (!model) return
+    const endPosition = model.getPositionAt(
+      Math.min(cachePrefix.endOffset, model.getValueLength())
+    )
+    const decorations = editorInstance.createDecorationsCollection(
+      cachePrefix.endOffset > 0
+        ? [
+            {
+              range: new monacoInstance.Range(
+                1,
+                1,
+                endPosition.lineNumber,
+                endPosition.column
+              ),
+              options: {
+                inlineClassName: "cache-friendly-prefix-text",
+              },
+            },
+          ]
+        : []
+    )
+    return () => decorations.clear()
+  }, [cachePrefix.endOffset, editorInstance, monacoInstance])
 
   useEffect(() => {
     if (!editorInstance || !monacoInstance) return
@@ -231,6 +318,7 @@ function PromptEditorComponent(
           editorInstance.getTopForLineNumber(segment.fullRange.startLine) -
           editorInstance.getScrollTop(),
         revision: layoutRevision,
+        lockRevision: lockedEditRevision,
       }))
     : []
 
@@ -300,8 +388,21 @@ function PromptEditorComponent(
           segmentKey={position.key}
           name={position.name}
           top={position.top + 2}
+          tokenCount={segmentTokenCounts[position.key] ?? 0}
+          isEstimate={tokenCountsAreEstimates}
+          isLocked={lockedSegmentNames.includes(position.name)}
+          onToggleLock={onToggleSegmentLock}
         />
       ))}
+
+      {cachePrefix.endOffset > 0 && (
+        <div
+          className="pointer-events-none absolute bottom-2 left-14 z-20 border border-emerald-600/20 bg-emerald-50/90 px-2 py-1 text-[10px] text-emerald-900 shadow-sm dark:bg-emerald-950/80 dark:text-emerald-100"
+          aria-label="Cache-friendly prefix"
+        >
+          Cache-friendly prefix
+        </div>
+      )}
 
       {dropLineTop !== null && (
         <div

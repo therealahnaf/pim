@@ -15,6 +15,7 @@ interface PreviewDialogProps {
   content: string
   modelLabel: string
   tokenCount: number
+  isTokenEstimate: boolean
   diagnosticCount: number
 }
 
@@ -24,6 +25,7 @@ export const PreviewDialog = memo(function PreviewDialog({
   content,
   modelLabel,
   tokenCount,
+  isTokenEstimate,
   diagnosticCount,
 }: PreviewDialogProps) {
   return (
@@ -38,7 +40,7 @@ export const PreviewDialog = memo(function PreviewDialog({
           </div>
           <DialogDescription>
             {modelLabel} · {new Intl.NumberFormat("en-US").format(tokenCount)}{" "}
-            tokens
+            tokens{isTokenEstimate ? " (estimate)" : ""}
           </DialogDescription>
         </DialogHeader>
         <pre className="min-h-0 flex-1 overflow-auto border bg-muted/40 p-4 font-mono text-xs leading-6 whitespace-pre-wrap">

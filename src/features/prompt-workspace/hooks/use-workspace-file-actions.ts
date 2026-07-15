@@ -1,11 +1,14 @@
 import { useCallback } from "react"
 import { toast } from "sonner"
 
+import { compilePrompt } from "../domain/compiler"
 import {
   serializeDocstring,
   serializeEscapedString,
   serializeFString,
+  serializeRepairRequest,
 } from "../domain/serializers"
+import type { DuplicateIssue } from "../domain/duplicate-detection"
 import type { PromptWorkspace } from "../domain/types"
 import {
   contentFromMarkdown,
@@ -43,7 +46,7 @@ export function useWorkspaceFileActions({
 }: UseWorkspaceFileActionsOptions) {
   const copyEscaped = useCallback(async () => {
     try {
-      await copyText(serializeEscapedString(workspace.content))
+      await copyText(serializeEscapedString(compilePrompt(workspace.content)))
       toast.success("Escaped prompt copied.")
     } catch {
       toast.error("The prompt could not be copied.")
@@ -52,7 +55,9 @@ export function useWorkspaceFileActions({
 
   const copyFString = useCallback(async () => {
     try {
-      await copyText(serializeFString(workspace.content, workspace.variables))
+      await copyText(
+        serializeFString(compilePrompt(workspace.content), workspace.variables)
+      )
       toast.success("Python f-string copied.")
     } catch {
       toast.error("The f-string could not be copied.")
@@ -61,7 +66,7 @@ export function useWorkspaceFileActions({
 
   const copyDocstring = useCallback(async () => {
     try {
-      await copyText(serializeDocstring(workspace.content))
+      await copyText(serializeDocstring(compilePrompt(workspace.content)))
       toast.success("Python docstring copied.")
     } catch {
       toast.error("The docstring could not be copied.")
@@ -82,6 +87,24 @@ export function useWorkspaceFileActions({
     URL.revokeObjectURL(url)
     toast.success("Prompt saved as Markdown.")
   }, [workspace])
+
+  const copyRepairRequest = useCallback(
+    async (issues: DuplicateIssue[], providerLabel: string) => {
+      try {
+        await copyText(
+          serializeRepairRequest(
+            compilePrompt(workspace.content),
+            providerLabel,
+            issues
+          )
+        )
+        toast.success("Fix request copied.")
+      } catch {
+        toast.error("The fix request could not be copied.")
+      }
+    },
+    [workspace.content]
+  )
 
   const importFile = useCallback(
     async (file: File) => {
@@ -108,5 +131,12 @@ export function useWorkspaceFileActions({
     [importPlainContent, replaceWorkspace]
   )
 
-  return { copyEscaped, copyFString, copyDocstring, saveMarkdown, importFile }
+  return {
+    copyEscaped,
+    copyFString,
+    copyDocstring,
+    copyRepairRequest,
+    saveMarkdown,
+    importFile,
+  }
 }

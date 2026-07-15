@@ -54,7 +54,10 @@ export function insertSegmentAtLine(
   const prefix = before && !endsWithLineBreak(before) ? eol : ""
   const suffix = after && !startsWithLineBreak(after) ? eol : ""
   const opening = formatOpening(instanceName, separator)
-  const block = `${opening}${eol}${eol}${formatClosing(instanceName, separator)}`
+  const block =
+    separator.mode === "heading"
+      ? `${opening}${eol}${eol}`
+      : `${opening}${eol}${eol}${formatClosing(instanceName, separator)}`
   const inserted = `${prefix}${block}${suffix}`
 
   return {
@@ -116,6 +119,7 @@ export function migrateSeparators(
   from: SeparatorDefinition,
   to: SeparatorDefinition
 ) {
+  if (from.id === to.id) return content
   const parsed = parsePrompt(content, from)
   if (
     parsed.diagnostics.some((diagnostic) => diagnostic.severity === "error")
@@ -123,20 +127,64 @@ export function migrateSeparators(
     return null
   }
 
+  if (
+    from.mode === "heading" &&
+    parsed.segments.some(
+      (segment) => segment.headingLevel !== (from.headingLevel ?? 2)
+    )
+  ) {
+    return null
+  }
+
   const replacements = parsed.segments
-    .flatMap((segment) => [
-      {
+    .flatMap((segment) => {
+      const opening = {
         start: segment.openingRange.startOffset,
         end: segment.openingRange.endOffset,
         value: formatOpening(segment.name, to),
-      },
-      {
-        start: segment.closingRange.startOffset,
-        end: segment.closingRange.endOffset,
-        value: formatClosing(segment.name, to),
-      },
-    ])
-    .sort((left, right) => right.start - left.start)
+      }
+      if (to.mode === "heading") {
+        return segment.closingRange
+          ? [
+              opening,
+              {
+                start: segment.closingRange.startOffset,
+                end: segment.closingRange.endOffset,
+                value: "",
+              },
+            ]
+          : [opening]
+      }
+
+      if (!segment.closingRange) {
+        const eol = detectLineEnding(content)
+        const needsLeadingBreak =
+          segment.fullRange.endOffset > 0 &&
+          !endsWithLineBreak(content.slice(0, segment.fullRange.endOffset))
+        return [
+          opening,
+          {
+            start: segment.fullRange.endOffset,
+            end: segment.fullRange.endOffset,
+            value: `${needsLeadingBreak ? eol : ""}${formatClosing(segment.name, to)}${eol}`,
+          },
+        ]
+      }
+
+      return [
+        opening,
+        {
+          start: segment.closingRange.startOffset,
+          end: segment.closingRange.endOffset,
+          value: formatClosing(segment.name, to),
+        },
+      ]
+    })
+    .sort(
+      (left, right) =>
+        right.start - left.start ||
+        right.end - right.start - (left.end - left.start)
+    )
 
   return replacements.reduce(
     (result, replacement) =>

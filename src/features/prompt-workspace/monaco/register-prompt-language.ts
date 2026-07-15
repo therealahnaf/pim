@@ -62,6 +62,17 @@ export function getPromptCompletionContext(
     }
   }
 
+  if (separator.mode === "heading") {
+    const headingMatch = beforeCursor.match(/^(\s*#{1,6}\s+)([A-Za-z0-9 _-]*)$/)
+    if (!headingMatch) return null
+    const partial = headingMatch[2] ?? ""
+    return {
+      kind: "segment",
+      partial,
+      startColumn: beforeCursor.length - partial.length + 1,
+    }
+  }
+
   const indentation = beforeCursor.length - beforeCursor.trimStart().length
   const boundaryText = beforeCursor.trimStart()
   if (!boundaryText.startsWith(separator.openStart)) return null
@@ -81,6 +92,12 @@ export function createSegmentCompletionSnippet(
   separator: SeparatorDefinition,
   indentation = ""
 ) {
+  if (separator.mode === "heading") {
+    const title = name
+      .replace(/[-_]+/g, " ")
+      .replace(/\b\w/g, (character) => character.toUpperCase())
+    return `${title}\n${indentation}$0`
+  }
   return `${name}${separator.openEnd}\n${indentation}$0\n${indentation}${separator.closeStart}${name}${separator.closeEnd}`
 }
 
@@ -93,18 +110,25 @@ export function configurePromptLanguage(
 ) {
   registerLanguage(monaco)
 
-  const openingPattern = new RegExp(
-    `^\\s*${escapeRegex(separator.openStart)}[A-Za-z][A-Za-z0-9_-]*${escapeRegex(separator.openEnd)}\\s*$`
-  )
-  const closingPattern = new RegExp(
-    `^\\s*${escapeRegex(separator.closeStart)}[A-Za-z][A-Za-z0-9_-]*${escapeRegex(separator.closeEnd)}\\s*$`
-  )
+  const openingPattern =
+    separator.mode === "heading"
+      ? /^\s*#{1,6}\s+.+$/
+      : new RegExp(
+          `^\\s*${escapeRegex(separator.openStart)}[A-Za-z][A-Za-z0-9_-]*${escapeRegex(separator.openEnd)}\\s*$`
+        )
+  const closingPattern =
+    separator.mode === "heading"
+      ? /$a/
+      : new RegExp(
+          `^\\s*${escapeRegex(separator.closeStart)}[A-Za-z][A-Za-z0-9_-]*${escapeRegex(separator.closeEnd)}\\s*$`
+        )
 
   const tokenProvider = monaco.languages.setMonarchTokensProvider(
     PROMPT_LANGUAGE_ID,
     {
       tokenizer: {
         root: [
+          [/^\s*\/\/.*$/, "comment"],
           [closingPattern, "tag"],
           [openingPattern, "tag"],
           [/@[A-Za-z_][A-Za-z0-9_]*/, "variable.predefined"],
@@ -116,10 +140,13 @@ export function configurePromptLanguage(
   const languageConfiguration = monaco.languages.setLanguageConfiguration(
     PROMPT_LANGUAGE_ID,
     {
-      brackets: [
-        [separator.openStart, separator.openEnd],
-        [separator.closeStart, separator.closeEnd],
-      ],
+      brackets:
+        separator.mode === "paired"
+          ? [
+              [separator.openStart, separator.openEnd],
+              [separator.closeStart, separator.closeEnd],
+            ]
+          : [],
       autoClosingPairs: [],
       surroundingPairs: [],
     }
@@ -131,7 +158,9 @@ export function configurePromptLanguage(
       triggerCharacters: [
         "@",
         "\\",
-        separator.openStart.at(-1) ?? separator.openStart,
+        separator.mode === "heading"
+          ? "#"
+          : (separator.openStart.at(-1) ?? separator.openStart),
       ],
       provideCompletionItems(model, position) {
         const line = model.getLineContent(position.lineNumber)

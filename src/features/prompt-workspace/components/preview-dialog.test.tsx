@@ -12,6 +12,7 @@ describe("PreviewDialog", () => {
         content={"<role>\nHello\n</role>"}
         modelLabel="GPT-4.1 nano"
         tokenCount={9}
+        isTokenEstimate={false}
         diagnosticCount={1}
       />
     )

@@ -8,6 +8,7 @@ import {
   type DragEndEvent,
   type DragMoveEvent,
 } from "@dnd-kit/core"
+import { toast } from "sonner"
 import { useShallow } from "zustand/react/shallow"
 
 import {
@@ -18,10 +19,14 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet"
 
+import { findCacheFriendlyPrefix } from "../domain/cache-analysis"
+import { compilePrompt, compileSegment } from "../domain/compiler"
+import { detectDuplicateInstructions } from "../domain/duplicate-detection"
 import { getModel } from "../domain/models"
 import { parsePrompt } from "../domain/parser"
+import { getProviderPreset } from "../domain/provider-presets"
 import type { PromptWorkspace, SeparatorDefinition } from "../domain/types"
-import { useTokenCount } from "../hooks/use-token-count"
+import { useTokenCounts } from "../hooks/use-token-count"
 import { useWorkspaceFileActions } from "../hooks/use-workspace-file-actions"
 import { useWorkspaceStore } from "../state/workspace-store"
 import { PreviewDialog } from "./preview-dialog"
@@ -61,12 +66,16 @@ export function PromptWorkspacePage() {
     shortcuts,
     variables,
     separator,
+    selectedProviderId,
     selectedModelId,
+    lockedSegmentNames,
     setContent,
     addSegment,
     addShortcut,
     addVariable,
     setSelectedModel,
+    setProvider,
+    toggleSegmentLock,
     changeSeparator,
     insertSegment,
     moveSegment,
@@ -79,12 +88,16 @@ export function PromptWorkspacePage() {
       shortcuts: state.shortcuts,
       variables: state.variables,
       separator: state.separator,
+      selectedProviderId: state.selectedProviderId,
       selectedModelId: state.selectedModelId,
+      lockedSegmentNames: state.lockedSegmentNames,
       setContent: state.setContent,
       addSegment: state.addSegment,
       addShortcut: state.addShortcut,
       addVariable: state.addVariable,
       setSelectedModel: state.setSelectedModel,
+      setProvider: state.setProvider,
+      toggleSegmentLock: state.toggleSegmentLock,
       changeSeparator: state.changeSeparator,
       insertSegment: state.insertSegment,
       moveSegment: state.moveSegment,
@@ -97,8 +110,33 @@ export function PromptWorkspacePage() {
     () => parsePrompt(content, separator),
     [content, separator]
   )
+  const compiledContent = useMemo(() => compilePrompt(content), [content])
+  const duplicateIssues = useMemo(
+    () => detectDuplicateInstructions(content, parsed),
+    [content, parsed]
+  )
+  const cachePrefix = useMemo(
+    () => findCacheFriendlyPrefix(content, parsed, segmentLibrary),
+    [content, parsed, segmentLibrary]
+  )
   const model = useMemo(() => getModel(selectedModelId), [selectedModelId])
-  const { count: tokenCount, isCounting } = useTokenCount(content, model)
+  const tokenInputs = useMemo(
+    () =>
+      Object.fromEntries([
+        ["total", compiledContent],
+        ...parsed.segments.map((segment) => [
+          segment.key,
+          compileSegment(content, segment),
+        ]),
+      ]),
+    [compiledContent, content, parsed.segments]
+  )
+  const {
+    counts: tokenCounts,
+    isCounting,
+    isEstimate: tokenCountsAreEstimates,
+  } = useTokenCounts(tokenInputs, model)
+  const tokenCount = tokenCounts.total ?? 0
   const workspace = useMemo<PromptWorkspace>(
     () => ({
       schemaVersion: 1,
@@ -107,12 +145,33 @@ export function PromptWorkspacePage() {
       shortcuts,
       variables,
       separator,
+      selectedProviderId,
       selectedModelId,
+      lockedSegmentNames,
     }),
-    [content, segmentLibrary, selectedModelId, separator, shortcuts, variables]
+    [
+      content,
+      lockedSegmentNames,
+      segmentLibrary,
+      selectedModelId,
+      selectedProviderId,
+      separator,
+      shortcuts,
+      variables,
+    ]
   )
-  const { copyEscaped, copyFString, copyDocstring, saveMarkdown, importFile } =
-    useWorkspaceFileActions({ workspace, replaceWorkspace, importPlainContent })
+  const {
+    copyEscaped,
+    copyFString,
+    copyDocstring,
+    copyRepairRequest,
+    saveMarkdown,
+    importFile,
+  } = useWorkspaceFileActions({
+    workspace,
+    replaceWorkspace,
+    importPlainContent,
+  })
 
   const handleSeparatorChange = useCallback(
     (next: SeparatorDefinition) => changeSeparator(next),
@@ -160,6 +219,16 @@ export function PromptWorkspacePage() {
   const handleDragCancel = useCallback(() => {
     editorRef.current?.clearDropLine()
   }, [])
+
+  const handleLockedEdit = useCallback(() => {
+    toast.info("Unlock this segment before editing it.")
+  }, [])
+
+  const handleCopyFixRequest = useCallback(
+    (issues: typeof duplicateIssues) =>
+      copyRepairRequest(issues, getProviderPreset(selectedProviderId).label),
+    [copyRepairRequest, selectedProviderId]
+  )
 
   return (
     <div className="h-svh overflow-hidden bg-muted/40 p-2 sm:p-3">
@@ -212,7 +281,13 @@ export function PromptWorkspacePage() {
                   variables={variables}
                   segments={segmentLibrary}
                   shortcuts={shortcuts}
+                  segmentTokenCounts={tokenCounts}
+                  tokenCountsAreEstimates={tokenCountsAreEstimates}
+                  cachePrefix={cachePrefix}
+                  lockedSegmentNames={lockedSegmentNames}
                   onChange={setContent}
+                  onToggleSegmentLock={toggleSegmentLock}
+                  onLockedEdit={handleLockedEdit}
                 />
               </Suspense>
             </main>
@@ -221,13 +296,18 @@ export function PromptWorkspacePage() {
               <ToolsPanel
                 idPrefix="desktop"
                 model={model}
+                providerId={selectedProviderId}
                 tokenCount={tokenCount}
                 isCounting={isCounting}
+                isTokenEstimate={tokenCountsAreEstimates}
                 variables={variables}
                 separator={separator}
+                duplicateIssues={duplicateIssues}
                 onModelChange={setSelectedModel}
+                onProviderChange={setProvider}
                 onAddVariable={addVariable}
                 onSeparatorChange={handleSeparatorChange}
+                onCopyFixRequest={handleCopyFixRequest}
               />
             </aside>
           </div>
@@ -259,13 +339,18 @@ export function PromptWorkspacePage() {
               <ToolsPanel
                 idPrefix="mobile"
                 model={model}
+                providerId={selectedProviderId}
                 tokenCount={tokenCount}
                 isCounting={isCounting}
+                isTokenEstimate={tokenCountsAreEstimates}
                 variables={variables}
                 separator={separator}
+                duplicateIssues={duplicateIssues}
                 onModelChange={setSelectedModel}
+                onProviderChange={setProvider}
                 onAddVariable={addVariable}
                 onSeparatorChange={handleSeparatorChange}
+                onCopyFixRequest={handleCopyFixRequest}
               />
             </SheetContent>
           </Sheet>
@@ -274,9 +359,10 @@ export function PromptWorkspacePage() {
         <PreviewDialog
           open={previewOpen}
           onOpenChange={setPreviewOpen}
-          content={content}
+          content={compiledContent}
           modelLabel={model.label}
           tokenCount={tokenCount}
+          isTokenEstimate={tokenCountsAreEstimates}
           diagnosticCount={parsed.diagnostics.length}
         />
       </div>

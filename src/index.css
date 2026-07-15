@@ -138,3 +138,8 @@
     overflow: hidden;
     }
 }
+
+.monaco-editor .cache-friendly-prefix-text {
+  background: color-mix(in oklab, oklch(0.72 0.12 155) 11%, transparent);
+  border-bottom: 1px solid color-mix(in oklab, oklch(0.62 0.13 155) 22%, transparent);
+}
