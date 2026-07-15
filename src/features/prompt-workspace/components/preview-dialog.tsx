@@ -16,7 +16,7 @@ interface PreviewDialogProps {
   modelLabel: string
   tokenCount: number
   isTokenEstimate: boolean
-  diagnosticCount: number
+  issueCount: number
 }
 
 export const PreviewDialog = memo(function PreviewDialog({
@@ -26,7 +26,7 @@ export const PreviewDialog = memo(function PreviewDialog({
   modelLabel,
   tokenCount,
   isTokenEstimate,
-  diagnosticCount,
+  issueCount,
 }: PreviewDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -34,8 +34,8 @@ export const PreviewDialog = memo(function PreviewDialog({
         <DialogHeader>
           <div className="flex items-center gap-2">
             <DialogTitle>Prompt preview</DialogTitle>
-            <Badge variant={diagnosticCount ? "destructive" : "secondary"}>
-              {diagnosticCount} {diagnosticCount === 1 ? "issue" : "issues"}
+            <Badge variant={issueCount ? "destructive" : "secondary"}>
+              {issueCount} {issueCount === 1 ? "issue" : "issues"}
             </Badge>
           </div>
           <DialogDescription>

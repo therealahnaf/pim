@@ -36,13 +36,19 @@ describe("serializers", () => {
     const result = serializeRepairRequest("<role>\nText\n</role>", "OpenAI", [
       {
         id: "duplicate",
-        kind: "exact",
-        first: { segmentName: "role", line: 2, text: "Repeat this rule." },
-        second: {
-          segmentName: "guardrails",
-          line: 6,
-          text: "Repeat this rule.",
-        },
+        category: "duplicate",
+        severity: "warning",
+        kind: "duplicate-exact",
+        label: "Exact duplicate",
+        message: "These instructions express the same requirement.",
+        locations: [
+          { segmentName: "role", line: 2, text: "Repeat this rule." },
+          {
+            segmentName: "guardrails",
+            line: 6,
+            text: "Repeat this rule.",
+          },
+        ],
         estimatedRemovableTokens: 4,
       },
     ])

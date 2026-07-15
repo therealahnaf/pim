@@ -156,6 +156,7 @@ function parseMarkdownPrompt(content: string): ParseResult {
         line,
         level: match[2]?.length ?? 1,
         name,
+        committed: line.endIncludingBreak > line.endOffset,
         range: lineRange(line, match[1]?.length ?? 0, line.text.trim().length),
       },
     ]
@@ -199,7 +200,13 @@ function parseMarkdownPrompt(content: string): ParseResult {
   return {
     segments,
     diagnostics: [],
-    discoveredNames: [...new Set(headings.map((heading) => heading.name))],
+    discoveredNames: [
+      ...new Set(
+        headings
+          .filter((heading) => heading.committed)
+          .map((heading) => heading.name)
+      ),
+    ],
   }
 }
 

@@ -1,5 +1,5 @@
 import { memo, useCallback, useState } from "react"
-import { ExternalLink, Plus } from "lucide-react"
+import { ExternalLink, Plus, X } from "lucide-react"
 import { toast } from "sonner"
 
 import { Badge } from "@/components/ui/badge"
@@ -26,8 +26,8 @@ import type {
   SeparatorDefinition,
 } from "../domain/types"
 import { isSnakeCase, validateVariableName } from "../domain/validation"
-import type { DuplicateIssue } from "../domain/duplicate-detection"
-import { DuplicateIssuesPanel } from "./duplicate-issues-panel"
+import type { PromptIssue } from "../domain/issues"
+import { IssuesPanel } from "./issues-panel"
 
 interface ToolsPanelProps {
   idPrefix: string
@@ -38,12 +38,13 @@ interface ToolsPanelProps {
   isTokenEstimate: boolean
   variables: PromptVariable[]
   separator: SeparatorDefinition
-  duplicateIssues: DuplicateIssue[]
+  issues: PromptIssue[]
   onModelChange: (modelId: string) => void
   onProviderChange: (providerId: ProviderId) => void
   onAddVariable: (name: string) => void
+  onRemoveVariable: (id: string) => void
   onSeparatorChange: (separator: SeparatorDefinition) => boolean
-  onCopyFixRequest: (issues: DuplicateIssue[]) => void
+  onCopyFixRequest: (issues: PromptIssue[]) => void
 }
 
 function formatNumber(value: number) {
@@ -59,10 +60,11 @@ export const ToolsPanel = memo(function ToolsPanel({
   isTokenEstimate,
   variables,
   separator,
-  duplicateIssues,
+  issues,
   onModelChange,
   onProviderChange,
   onAddVariable,
+  onRemoveVariable,
   onSeparatorChange,
   onCopyFixRequest,
 }: ToolsPanelProps) {
@@ -125,35 +127,14 @@ export const ToolsPanel = memo(function ToolsPanel({
               ))}
             </SelectContent>
           </Select>
-          <div className="space-y-2 border bg-muted/30 p-2 text-[10px] text-muted-foreground">
-            <p>{providerPreset.description}</p>
-            <div className="flex flex-wrap gap-1">
-              {providerPreset.segments.map((segment) => (
-                <Badge
-                  key={segment.name}
-                  variant="outline"
-                  className="rounded-sm px-1 py-0 font-mono text-[9px] font-normal"
-                >
-                  {segment.name} → {segment.role}
-                </Badge>
-              ))}
-            </div>
-            <div className="flex items-center justify-between">
-              <span>
-                Recommends{" "}
-                {SEPARATOR_PRESETS[providerPreset.recommendedSeparatorId].label}
-              </span>
-              <a
-                href={providerPreset.documentationUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1 underline-offset-2 hover:underline"
-              >
-                Guidance <ExternalLink className="size-2.5" />
-              </a>
-            </div>
-            <p>Recommendations only; existing prompt content is unchanged.</p>
-          </div>
+          <a
+            href={providerPreset.documentationUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1 text-[10px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+          >
+            Official guidance <ExternalLink className="size-2.5" />
+          </a>
         </div>
 
         <Separator />
@@ -221,9 +202,20 @@ export const ToolsPanel = memo(function ToolsPanel({
               <Badge
                 key={variable.id}
                 variant="secondary"
-                className="font-mono font-normal"
+                className="gap-1 pr-0.5 font-mono font-normal"
               >
                 {variable.name}
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-xs"
+                  className="size-4 rounded-sm text-muted-foreground hover:text-foreground"
+                  aria-label={`Remove ${variable.name} variable`}
+                  title={`Remove ${variable.name}`}
+                  onClick={() => onRemoveVariable(variable.id)}
+                >
+                  <X className="size-2.5" />
+                </Button>
               </Badge>
             ))}
           </div>
@@ -291,24 +283,11 @@ export const ToolsPanel = memo(function ToolsPanel({
               ))}
             </SelectContent>
           </Select>
-          <div className="border bg-muted/40 p-2 font-mono text-[10px] text-muted-foreground">
-            {separator.openStart}segment{separator.openEnd} …{" "}
-            {separator.mode === "paired"
-              ? `${separator.closeStart}segment${separator.closeEnd}`
-              : "content continues until the next heading"}
-          </div>
-          <p className="text-[10px] text-muted-foreground">
-            Lines beginning with <code className="font-mono">//</code> are
-            project comments and are excluded from output.
-          </p>
         </div>
 
         <Separator />
 
-        <DuplicateIssuesPanel
-          issues={duplicateIssues}
-          onCopyFixRequest={onCopyFixRequest}
-        />
+        <IssuesPanel issues={issues} onCopyFixRequest={onCopyFixRequest} />
       </div>
     </section>
   )

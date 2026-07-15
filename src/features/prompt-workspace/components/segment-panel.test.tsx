@@ -27,7 +27,9 @@ describe("SegmentPanel", () => {
         segments={BUILT_IN_SEGMENTS}
         shortcuts={BUILT_IN_SHORTCUTS}
         onAddSegment={onAddSegment}
+        onRemoveSegment={vi.fn()}
         onAddShortcut={vi.fn()}
+        onRemoveShortcut={vi.fn()}
         sourcePrefix="test"
       />
     )
@@ -57,7 +59,9 @@ describe("SegmentPanel", () => {
         segments={BUILT_IN_SEGMENTS}
         shortcuts={BUILT_IN_SHORTCUTS}
         onAddSegment={onAddSegment}
+        onRemoveSegment={vi.fn()}
         onAddShortcut={vi.fn()}
+        onRemoveShortcut={vi.fn()}
         sourcePrefix="test"
       />
     )
@@ -81,7 +85,9 @@ describe("SegmentPanel", () => {
         segments={BUILT_IN_SEGMENTS}
         shortcuts={BUILT_IN_SHORTCUTS}
         onAddSegment={vi.fn()}
+        onRemoveSegment={vi.fn()}
         onAddShortcut={onAddShortcut}
+        onRemoveShortcut={vi.fn()}
         sourcePrefix="test"
       />
     )
@@ -101,5 +107,45 @@ describe("SegmentPanel", () => {
     await user.click(screen.getByRole("button", { name: "Save shortcut" }))
 
     expect(onAddShortcut).toHaveBeenCalledWith("CHECK the final answer twice.")
+  })
+
+  it("removes custom definitions and shortcuts without exposing built-in segment removal", async () => {
+    const user = userEvent.setup()
+    const onRemoveSegment = vi.fn()
+    const onRemoveShortcut = vi.fn()
+    render(
+      <SegmentPanel
+        segments={[
+          ...BUILT_IN_SEGMENTS,
+          {
+            id: "segment:audience",
+            name: "audience",
+            label: "Audience",
+            origin: "custom",
+          },
+        ]}
+        shortcuts={BUILT_IN_SHORTCUTS}
+        onAddSegment={vi.fn()}
+        onRemoveSegment={onRemoveSegment}
+        onAddShortcut={vi.fn()}
+        onRemoveShortcut={onRemoveShortcut}
+        sourcePrefix="test"
+      />
+    )
+
+    expect(
+      screen.queryByRole("button", { name: "Remove Role segment" })
+    ).not.toBeInTheDocument()
+    await user.click(
+      screen.getByRole("button", { name: "Remove Audience segment" })
+    )
+    await user.click(
+      screen.getByRole("button", {
+        name: `Remove ${BUILT_IN_SHORTCUTS[0]?.text} shortcut`,
+      })
+    )
+
+    expect(onRemoveSegment).toHaveBeenCalledWith("segment:audience")
+    expect(onRemoveShortcut).toHaveBeenCalledWith(BUILT_IN_SHORTCUTS[0]?.id)
   })
 })

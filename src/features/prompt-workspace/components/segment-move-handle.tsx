@@ -34,38 +34,29 @@ export const SegmentMoveHandle = memo(function SegmentMoveHandle({
 
   return (
     <>
-      <Button
+      <div
         ref={setNodeRef}
-        type="button"
-        variant="ghost"
-        size="icon-xs"
-        disabled={isLocked}
-        aria-label={`Move ${name} segment`}
-        title={isLocked ? `${name} is locked` : `Move ${name}`}
-        className="absolute left-0 z-20 size-5 touch-none rounded-none opacity-70 hover:opacity-100 disabled:opacity-35"
+        className="absolute left-0 z-20 flex h-5 items-center"
         style={{
           top,
           transform: CSS.Translate.toString(transform),
           visibility: top < 0 ? "hidden" : "visible",
           opacity: isDragging ? 0.4 : undefined,
         }}
-        {...listeners}
-        {...attributes}
       >
-        <GripVertical className="size-3" />
-      </Button>
-
-      <div
-        className="absolute right-3 z-20 flex h-5 items-center gap-1"
-        style={{ top, visibility: top < 0 ? "hidden" : "visible" }}
-      >
-        <Badge
-          variant="secondary"
-          className="h-5 rounded-sm px-1.5 text-[9px] font-normal tabular-nums"
-          title={isEstimate ? "Estimated token count" : "Model tokenizer count"}
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-xs"
+          disabled={isLocked}
+          aria-label={`Move ${name} segment`}
+          title={isLocked ? `${name} is locked` : `Move ${name}`}
+          className="size-5 touch-none rounded-none opacity-70 hover:opacity-100 disabled:opacity-35"
+          {...listeners}
+          {...attributes}
         >
-          {tokenCount} tokens{isEstimate ? " est." : ""}
-        </Badge>
+          <GripVertical className="size-3" />
+        </Button>
         <Button
           type="button"
           variant="ghost"
@@ -77,6 +68,19 @@ export const SegmentMoveHandle = memo(function SegmentMoveHandle({
         >
           {isLocked ? <Lock /> : <LockOpen />}
         </Button>
+      </div>
+
+      <div
+        className="absolute right-3 z-20 flex h-5 items-center"
+        style={{ top, visibility: top < 0 ? "hidden" : "visible" }}
+      >
+        <Badge
+          variant="secondary"
+          className="h-5 rounded-sm px-1.5 text-[9px] font-normal tabular-nums"
+          title={isEstimate ? "Estimated token count" : "Model tokenizer count"}
+        >
+          {tokenCount} tokens{isEstimate ? " est." : ""}
+        </Badge>
       </div>
     </>
   )

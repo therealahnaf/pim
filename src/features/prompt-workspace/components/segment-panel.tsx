@@ -13,11 +13,13 @@ import { ShortcutSection } from "./shortcut-section"
 interface DraggableSegmentProps {
   segment: SegmentDefinition
   sourcePrefix: string
+  onRemove: (id: string) => void
 }
 
 const DraggableSegment = memo(function DraggableSegment({
   segment,
   sourcePrefix,
+  onRemove,
 }: DraggableSegmentProps) {
   const { attributes, listeners, setNodeRef, transform, isDragging } =
     useDraggable({
@@ -25,30 +27,49 @@ const DraggableSegment = memo(function DraggableSegment({
       data: { kind: "palette", name: segment.name, label: segment.label },
     })
 
+  const removable = segment.origin !== "built-in"
+
   return (
-    <Button
+    <div
       ref={setNodeRef}
-      type="button"
-      variant="outline"
-      size="xs"
-      className="min-w-0 touch-none justify-start overflow-hidden px-2"
+      className="flex min-w-0 border bg-background"
       style={{
         transform: CSS.Translate.toString(transform),
         opacity: isDragging ? 0.45 : 1,
       }}
-      title={`Drag ${segment.label} into the prompt`}
-      {...listeners}
-      {...attributes}
     >
-      <span className="truncate">{segment.label}</span>
-      {segment.requestSpecific && (
-        <span
-          className="ml-auto size-1.5 shrink-0 rounded-full bg-amber-500"
-          title="Request-specific"
-          aria-label="Request-specific"
-        />
+      <Button
+        type="button"
+        variant="ghost"
+        size="xs"
+        className="min-w-0 flex-1 touch-none justify-start overflow-hidden rounded-none px-2"
+        title={`Drag ${segment.label} into the prompt`}
+        {...listeners}
+        {...attributes}
+      >
+        <span className="truncate">{segment.label}</span>
+        {segment.requestSpecific && (
+          <span
+            className="ml-auto size-1.5 shrink-0 rounded-full bg-amber-500"
+            title="Request-specific"
+            aria-label="Request-specific"
+          />
+        )}
+      </Button>
+      {removable && (
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-xs"
+          className="size-7 shrink-0 rounded-none border-l text-muted-foreground hover:text-foreground"
+          aria-label={`Remove ${segment.label} segment`}
+          title={`Remove ${segment.label}`}
+          onClick={() => onRemove(segment.id)}
+        >
+          <X className="size-3" />
+        </Button>
       )}
-    </Button>
+    </div>
   )
 })
 
@@ -56,7 +77,9 @@ interface SegmentPanelProps {
   segments: SegmentDefinition[]
   shortcuts: PromptShortcut[]
   onAddSegment: (name: string, label: string, requestSpecific: boolean) => void
+  onRemoveSegment: (id: string) => void
   onAddShortcut: (text: string) => void
+  onRemoveShortcut: (id: string) => void
   sourcePrefix: string
 }
 
@@ -64,7 +87,9 @@ export const SegmentPanel = memo(function SegmentPanel({
   segments,
   shortcuts,
   onAddSegment,
+  onRemoveSegment,
   onAddShortcut,
+  onRemoveShortcut,
   sourcePrefix,
 }: SegmentPanelProps) {
   const [isAdding, setIsAdding] = useState(false)
@@ -135,6 +160,7 @@ export const SegmentPanel = memo(function SegmentPanel({
               key={segment.id}
               segment={segment}
               sourcePrefix={sourcePrefix}
+              onRemove={onRemoveSegment}
             />
           ))}
 
@@ -200,6 +226,7 @@ export const SegmentPanel = memo(function SegmentPanel({
           idPrefix={sourcePrefix}
           shortcuts={shortcuts}
           onAddShortcut={onAddShortcut}
+          onRemoveShortcut={onRemoveShortcut}
         />
       </div>
     </section>

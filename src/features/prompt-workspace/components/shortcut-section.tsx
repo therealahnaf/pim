@@ -10,12 +10,14 @@ interface ShortcutSectionProps {
   idPrefix: string
   shortcuts: PromptShortcut[]
   onAddShortcut: (text: string) => void
+  onRemoveShortcut: (id: string) => void
 }
 
 export const ShortcutSection = memo(function ShortcutSection({
   idPrefix,
   shortcuts,
   onAddShortcut,
+  onRemoveShortcut,
 }: ShortcutSectionProps) {
   const [isAdding, setIsAdding] = useState(false)
   const [text, setText] = useState("")
@@ -85,10 +87,21 @@ export const ShortcutSection = memo(function ShortcutSection({
         {shortcuts.map((shortcut) => (
           <li
             key={shortcut.id}
-            className="border bg-background px-2 py-1.5 text-[11px] leading-4"
+            className="flex items-start border bg-background text-[11px] leading-4"
             title={shortcut.text}
           >
-            {shortcut.text}
+            <span className="min-w-0 flex-1 px-2 py-1.5">{shortcut.text}</span>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              className="size-7 shrink-0 rounded-none border-l text-muted-foreground hover:text-foreground"
+              aria-label={`Remove ${shortcut.text} shortcut`}
+              title="Remove shortcut"
+              onClick={() => onRemoveShortcut(shortcut.id)}
+            >
+              <X className="size-3" />
+            </Button>
           </li>
         ))}
       </ul>

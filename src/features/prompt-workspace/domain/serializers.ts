@@ -1,5 +1,5 @@
 import type { PromptVariable } from "./types"
-import type { DuplicateIssue } from "./duplicate-detection"
+import type { PromptIssue } from "./issues"
 
 export function serializeEscapedString(content: string) {
   return JSON.stringify(content)
@@ -40,13 +40,19 @@ export function serializeDocstring(content: string) {
 export function serializeRepairRequest(
   content: string,
   providerLabel: string,
-  issues: DuplicateIssue[]
+  issues: PromptIssue[]
 ) {
   const issueList = issues
-    .map(
-      (issue, index) =>
-        `${index + 1}. ${issue.kind} duplicate between ${issue.first.segmentName} line ${issue.first.line} and ${issue.second.segmentName} line ${issue.second.line}; approximately ${issue.estimatedRemovableTokens} removable tokens.`
-    )
+    .map((issue, index) => {
+      const locations = issue.locations
+        .map((location) => `${location.segmentName} line ${location.line}`)
+        .join(" and ")
+      const removable =
+        issue.estimatedRemovableTokens === undefined
+          ? ""
+          : `; approximately ${issue.estimatedRemovableTokens} removable tokens`
+      return `${index + 1}. ${issue.label}: ${issue.message} Location: ${locations}${removable}.`
+    })
     .join("\n")
 
   return `PROMPT REPAIR REQUEST

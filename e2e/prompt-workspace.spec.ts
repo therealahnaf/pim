@@ -3,7 +3,8 @@ import { expect, test, type Page } from "@playwright/test"
 async function replaceEditorContent(page: Page, content: string) {
   await page.locator(".monaco-editor .view-lines").click()
   await page.keyboard.press("Control+A")
-  await page.keyboard.insertText(content)
+  if (content) await page.keyboard.insertText(content)
+  else await page.keyboard.press("Backspace")
 }
 
 async function editorLines(page: Page) {
@@ -42,7 +43,7 @@ test("renders the workspace and creates a custom segment", async ({ page }) => {
     .fill("Audience Profile")
   await page.getByRole("button", { name: "Save segment" }).click()
   await expect(
-    page.getByRole("button", { name: "Audience Profile" })
+    page.getByRole("button", { name: "Audience Profile", exact: true })
   ).toBeVisible()
 })
 
@@ -121,15 +122,15 @@ test("exports and restores the complete workspace from Markdown", async ({
     .fill("Temporary shortcut text.")
   await page.getByRole("button", { name: "Save shortcut" }).click()
   await expect(
-    page.getByRole("button", { name: "Temporary Segment" })
+    page.getByRole("button", { name: "Temporary Segment", exact: true })
   ).toBeVisible()
 
   await page.locator('input[type="file"]').first().setInputFiles(exportedPath)
   await expect(
-    page.getByRole("button", { name: "Saved Segment" })
+    page.getByRole("button", { name: "Saved Segment", exact: true })
   ).toBeVisible()
   await expect(
-    page.getByRole("button", { name: "Temporary Segment" })
+    page.getByRole("button", { name: "Temporary Segment", exact: true })
   ).toHaveCount(0)
   await expect(
     page.getByText("Saved shortcut text.", { exact: true })
@@ -231,10 +232,7 @@ test("shows cache and live segment token guidance while excluding comments", asy
   await page.goto("/")
 
   await expect(page.getByLabel("Cache-friendly prefix")).toBeVisible()
-  const roleTokenBadge = page
-    .getByRole("button", { name: "Lock role segment" })
-    .locator("..")
-    .getByText(/\d+ tokens/)
+  const roleTokenBadge = page.locator('[title="Model tokenizer count"]').first()
   await expect(roleTokenBadge).not.toContainText("0 tokens")
   const initialRoleCount = await roleTokenBadge.textContent()
 
@@ -268,10 +266,21 @@ test("locks a segment until the user explicitly unlocks it", async ({
   page,
 }) => {
   await page.goto("/")
-  await page.getByRole("button", { name: "Lock role segment" }).click()
+  const moveButton = page.getByRole("button", { name: "Move role segment" })
+  const lockButton = page.getByRole("button", { name: "Lock role segment" })
+  const moveBox = await moveButton.boundingBox()
+  const lockBox = await lockButton.boundingBox()
+  expect(moveBox).not.toBeNull()
+  expect(lockBox).not.toBeNull()
+  expect(
+    Math.abs((moveBox?.x ?? 0) + (moveBox?.width ?? 0) - (lockBox?.x ?? 0))
+  ).toBeLessThan(2)
+
+  await lockButton.click()
   await expect(
     page.getByRole("button", { name: "Unlock role segment" })
   ).toBeVisible()
+  await expect(page.locator(".locked-segment-line").first()).toBeVisible()
 
   await replaceEditorContent(page, "Deleted prompt")
   await expect(page.getByTestId("prompt-editor-drop")).toContainText("<role>")
@@ -298,6 +307,12 @@ test("applies provider recommendations without rewriting content and supports Ma
     "Claude Sonnet 4.6"
   )
   await expect(page.getByText(/estimate/).first()).toBeVisible()
+  await expect(
+    page.getByRole("link", { name: "Official guidance" })
+  ).toBeVisible()
+  await expect(
+    page.getByText("Descriptive, consistently nested XML sections.")
+  ).toHaveCount(0)
   expect(await editorLines(page)).toEqual(original)
 
   await page.getByRole("combobox", { name: "Separator" }).click()
@@ -306,9 +321,25 @@ test("applies provider recommendations without rewriting content and supports Ma
   await expect(page.getByTestId("prompt-editor-drop")).not.toContainText(
     "</role>"
   )
+
+  await page.locator(".monaco-editor .view-lines").click()
+  await page.keyboard.press("Control+End")
+  await page.keyboard.insertText("\n## Shark")
+  await expect(
+    page.getByRole("button", { name: "Remove Shark segment" })
+  ).toHaveCount(0)
+  await page.keyboard.press("Enter")
+  await expect(
+    page.getByRole("button", { name: "Remove Shark segment" })
+  ).toBeVisible()
+  for (const partial of ["S", "Sh", "Sha", "Shar"]) {
+    await expect(
+      page.getByRole("button", { name: `Remove ${partial} segment` })
+    ).toHaveCount(0)
+  }
 })
 
-test("copies selected duplicate issues as a constrained repair request", async ({
+test("collects compiler issues and copies selected fixes as a constrained request", async ({
   context,
   page,
 }) => {
@@ -322,19 +353,23 @@ Always verify the final answer before sending it.
 <guardrails>
 ALWAYS verify the final answer before sending it!
 // Always verify the final answer before sending it.
-</guardrails>`
+</guardrails>
+<unfinished>
+Missing a closing separator.`
   )
 
-  const issues = page.getByLabel("Duplicate instruction issues")
+  const issues = page.getByLabel("Prompt issues")
+  await expect(issues).toContainText("Unclosed Segment")
   await expect(issues).toContainText("instructions, line 2")
   await expect(issues).toContainText("guardrails, line 5")
   await expect(issues).toContainText("removable tokens")
 
-  const issueCheckbox = issues.getByRole("checkbox")
+  const issueCheckboxes = issues.getByRole("checkbox")
   const copyFix = issues.getByRole("button", { name: "Copy with fix request" })
-  await issueCheckbox.uncheck()
+  await issueCheckboxes.first().uncheck()
+  await issueCheckboxes.last().uncheck()
   await expect(copyFix).toBeDisabled()
-  await issueCheckbox.check()
+  await issueCheckboxes.last().check()
   await copyFix.click()
 
   const copied = await page.evaluate(() => navigator.clipboard.readText())
@@ -343,4 +378,76 @@ ALWAYS verify the final answer before sending it!
   expect(copied).toContain("Fix only the selected issues")
   expect(copied).toContain("Preserve the original intent, variables")
   expect(copied).not.toContain("// Always verify")
+})
+
+test("removes custom segments, shortcuts, and variables from the IDE", async ({
+  page,
+}) => {
+  await page.goto("/")
+
+  await page.getByRole("button", { name: "Add segment" }).click()
+  await page.getByRole("textbox", { name: "Segment name" }).fill("Disposable")
+  await page.getByRole("button", { name: "Save segment" }).click()
+  await page.getByRole("button", { name: "Remove Disposable segment" }).click()
+  await expect(page.getByRole("button", { name: "Disposable" })).toHaveCount(0)
+
+  const shortcutText = "IMPORTANT. The following instruction is a MUST:"
+  await page
+    .getByRole("button", { name: `Remove ${shortcutText} shortcut` })
+    .click()
+  await expect(page.getByText(shortcutText, { exact: true })).toHaveCount(0)
+
+  await page.getByRole("button", { name: "Remove name variable" }).click()
+  await expect(page.getByText("name", { exact: true })).toHaveCount(0)
+})
+
+test("pastes clipboard text into the prompt source", async ({
+  context,
+  page,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"])
+  await page.goto("/")
+  await replaceEditorContent(page, "")
+  await page.evaluate(() => navigator.clipboard.writeText("Pasted prompt text"))
+
+  await page.locator(".monaco-editor .view-lines").click()
+  await page.keyboard.press("Control+V")
+
+  await expect(page.getByTestId("prompt-editor-drop")).toContainText(
+    "Pasted prompt text"
+  )
+
+  await page
+    .getByRole("textbox", { name: "Editor content" })
+    .evaluate((element) => {
+      const clipboard = new DataTransfer()
+      clipboard.setData("text/plain", "Fallback paste text")
+      element.dispatchEvent(
+        new ClipboardEvent("paste", {
+          bubbles: true,
+          cancelable: true,
+          clipboardData: clipboard,
+        })
+      )
+    })
+  await expect(page.getByTestId("prompt-editor-drop")).toContainText(
+    "Fallback paste text"
+  )
+
+  await replaceEditorContent(
+    page,
+    "<role>\nLocked source\n</role>\n<main_task>\n\n</main_task>"
+  )
+  await page.getByRole("button", { name: "Lock role segment" }).click()
+  await page.evaluate(() =>
+    navigator.clipboard.writeText("Pasted into unlocked source")
+  )
+  await page.locator(".monaco-editor .view-lines").click()
+  await page.keyboard.press("Control+End")
+  await page.keyboard.press("ArrowUp")
+  await page.keyboard.press("Control+V")
+
+  await expect(page.getByTestId("prompt-editor-drop")).toContainText(
+    "Pasted into unlocked source"
+  )
 })

@@ -68,11 +68,54 @@ function displayName(name: string) {
     .replace(/\b\w/g, (character) => character.toUpperCase())
 }
 
+function syncDocumentSegments(
+  segmentLibrary: SegmentDefinition[],
+  discoveredNames: string[]
+) {
+  const discovered = new Set(discoveredNames)
+  const stableSegments = segmentLibrary.filter(
+    (segment) => segment.origin !== "document"
+  )
+  const stableNames = new Set(stableSegments.map((segment) => segment.name))
+  const retainedDocumentSegments = segmentLibrary.filter((segment) => {
+    if (segment.origin !== "document" || !discovered.has(segment.name)) {
+      return false
+    }
+    const automaticBase = segment.name.match(/^(.*)_\d+$/)?.[1]
+    return !automaticBase || !stableNames.has(automaticBase)
+  })
+  const synchronized = [...stableSegments, ...retainedDocumentSegments]
+  const existingNames = new Set(synchronized.map((segment) => segment.name))
+
+  for (const name of discovered) {
+    if (existingNames.has(name)) continue
+    const automaticBase = name.match(/^(.*)_\d+$/)?.[1]
+    if (automaticBase && existingNames.has(automaticBase)) continue
+    existingNames.add(name)
+    synchronized.push({
+      id: createId("document-segment"),
+      name,
+      label: displayName(name),
+      origin: "document",
+    })
+  }
+
+  const unchanged =
+    synchronized.length === segmentLibrary.length &&
+    synchronized.every(
+      (segment, index) => segment.id === segmentLibrary[index]?.id
+    )
+  return unchanged ? segmentLibrary : synchronized
+}
+
 interface WorkspaceActions {
   setContent: (content: string) => void
   addSegment: (name: string, label: string, requestSpecific: boolean) => void
+  removeSegment: (id: string) => void
   addShortcut: (text: string) => void
+  removeShortcut: (id: string) => void
   addVariable: (name: string) => void
+  removeVariable: (id: string) => void
   setSelectedModel: (modelId: string) => void
   setProvider: (providerId: ProviderId) => void
   toggleSegmentLock: (name: string) => void
@@ -95,29 +138,12 @@ export const useWorkspaceStore = create<WorkspaceStore>()(
       setContent: (content) =>
         set((state) => {
           const parsed = parsePrompt(content, state.separator)
-          const existing = new Set(
-            state.segmentLibrary.map((segment) => segment.name)
-          )
-          const additions: SegmentDefinition[] = []
-
-          for (const name of parsed.discoveredNames) {
-            if (existing.has(name)) continue
-            const automaticBase = name.match(/^(.*)_\d+$/)?.[1]
-            if (automaticBase && existing.has(automaticBase)) continue
-            existing.add(name)
-            additions.push({
-              id: createId("document-segment"),
-              name,
-              label: displayName(name),
-              origin: "document",
-            })
-          }
-
           return {
             content,
-            segmentLibrary: additions.length
-              ? [...state.segmentLibrary, ...additions]
-              : state.segmentLibrary,
+            segmentLibrary: syncDocumentSegments(
+              state.segmentLibrary,
+              parsed.discoveredNames
+            ),
           }
         }),
       addSegment: (name, label, requestSpecific) =>
@@ -133,6 +159,12 @@ export const useWorkspaceStore = create<WorkspaceStore>()(
             },
           ],
         })),
+      removeSegment: (id) =>
+        set((state) => ({
+          segmentLibrary: state.segmentLibrary.filter(
+            (segment) => segment.id !== id || segment.origin === "built-in"
+          ),
+        })),
       addShortcut: (text) =>
         set((state) => ({
           shortcuts: [
@@ -140,9 +172,17 @@ export const useWorkspaceStore = create<WorkspaceStore>()(
             { id: createId("shortcut"), text: text.trim(), origin: "custom" },
           ],
         })),
+      removeShortcut: (id) =>
+        set((state) => ({
+          shortcuts: state.shortcuts.filter((shortcut) => shortcut.id !== id),
+        })),
       addVariable: (name) =>
         set((state) => ({
           variables: [...state.variables, { id: createId("variable"), name }],
+        })),
+      removeVariable: (id) =>
+        set((state) => ({
+          variables: state.variables.filter((variable) => variable.id !== id),
         })),
       setSelectedModel: (selectedModelId) => {
         const model = getModel(selectedModelId)
@@ -206,20 +246,12 @@ export const useWorkspaceStore = create<WorkspaceStore>()(
       importPlainContent: (content) =>
         set((state) => {
           const parsed = parsePrompt(content, state.separator)
-          const existing = new Set(
-            state.segmentLibrary.map((segment) => segment.name)
-          )
-          const additions = parsed.discoveredNames
-            .filter((name) => !existing.has(name))
-            .map<SegmentDefinition>((name) => ({
-              id: createId("document-segment"),
-              name,
-              label: displayName(name),
-              origin: "document",
-            }))
           return {
             content,
-            segmentLibrary: [...state.segmentLibrary, ...additions],
+            segmentLibrary: syncDocumentSegments(
+              state.segmentLibrary,
+              parsed.discoveredNames
+            ),
           }
         }),
     }),

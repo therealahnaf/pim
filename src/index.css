@@ -143,3 +143,11 @@
   background: color-mix(in oklab, oklch(0.72 0.12 155) 11%, transparent);
   border-bottom: 1px solid color-mix(in oklab, oklch(0.62 0.13 155) 22%, transparent);
 }
+
+.monaco-editor .locked-segment-line {
+  background: color-mix(in oklab, var(--muted) 72%, transparent);
+}
+
+.monaco-editor .locked-segment-text {
+  opacity: 0.48;
+}

@@ -207,6 +207,45 @@ function PromptEditorComponent(
   }, [editorInstance, lockedSegmentNames, onLockedEdit, parsed.segments])
 
   useEffect(() => {
+    if (!editorInstance) return
+    const node = editorInstance.getDomNode()
+    const model = editorInstance.getModel()
+    if (!node || !model) return
+
+    const handlePaste = (event: ClipboardEvent) => {
+      const target = event.target
+      if (
+        !(target instanceof HTMLTextAreaElement) ||
+        target.getAttribute("aria-label") !== "Editor content"
+      ) {
+        return
+      }
+
+      const text = event.clipboardData?.getData("text/plain")
+      const selections = editorInstance.getSelections()
+      if (!text || !selections?.length) return
+      const versionBeforePaste = model.getVersionId()
+
+      window.setTimeout(() => {
+        if (model.getVersionId() !== versionBeforePaste) return
+        editorInstance.pushUndoStop()
+        editorInstance.executeEdits(
+          "prompt-workspace.paste-fallback",
+          selections.map((selection) => ({
+            range: selection,
+            text,
+            forceMoveMarkers: true,
+          }))
+        )
+        editorInstance.pushUndoStop()
+      }, 0)
+    }
+
+    node.addEventListener("paste", handlePaste, true)
+    return () => node.removeEventListener("paste", handlePaste, true)
+  }, [editorInstance])
+
+  useEffect(() => {
     const model = editorInstance?.getModel()
     if (!editorInstance || !model || model.getValue() === content) return
     editorInstance.pushUndoStop()
@@ -246,6 +285,36 @@ function PromptEditorComponent(
     )
     return () => decorations.clear()
   }, [cachePrefix.endOffset, editorInstance, monacoInstance])
+
+  useEffect(() => {
+    if (!editorInstance || !monacoInstance) return
+    const model = editorInstance.getModel()
+    if (!model) return
+    const decorations = editorInstance.createDecorationsCollection(
+      parsed.segments
+        .filter((segment) => lockedSegmentNames.includes(segment.name))
+        .map((segment) => {
+          const endLine = Math.min(
+            segment.fullRange.endLine,
+            model.getLineCount()
+          )
+          return {
+            range: new monacoInstance.Range(
+              segment.fullRange.startLine,
+              1,
+              endLine,
+              model.getLineMaxColumn(endLine)
+            ),
+            options: {
+              isWholeLine: true,
+              className: "locked-segment-line",
+              inlineClassName: "locked-segment-text",
+            },
+          }
+        })
+    )
+    return () => decorations.clear()
+  }, [editorInstance, lockedSegmentNames, monacoInstance, parsed.segments])
 
   useEffect(() => {
     if (!editorInstance || !monacoInstance) return
@@ -379,6 +448,9 @@ function PromptEditorComponent(
           tabSize: 2,
           accessibilitySupport: "auto",
           fixedOverflowWidgets: true,
+          readOnly: false,
+          domReadOnly: false,
+          contextmenu: true,
         }}
       />
 

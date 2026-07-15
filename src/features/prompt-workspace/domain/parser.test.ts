@@ -70,4 +70,13 @@ describe("parsePrompt", () => {
     )
     expect(result.segments.every((segment) => !segment.closingRange)).toBe(true)
   })
+
+  it("discovers a Markdown segment only after its heading is committed", () => {
+    const typing = parsePrompt("## Shar", SEPARATOR_PRESETS.markdown)
+    expect(typing.segments[0]?.name).toBe("shar")
+    expect(typing.discoveredNames).toEqual([])
+
+    const committed = parsePrompt("## Shark\n", SEPARATOR_PRESETS.markdown)
+    expect(committed.discoveredNames).toEqual(["shark"])
+  })
 })

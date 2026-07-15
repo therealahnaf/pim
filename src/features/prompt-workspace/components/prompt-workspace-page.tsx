@@ -22,6 +22,7 @@ import {
 import { findCacheFriendlyPrefix } from "../domain/cache-analysis"
 import { compilePrompt, compileSegment } from "../domain/compiler"
 import { detectDuplicateInstructions } from "../domain/duplicate-detection"
+import { collectPromptIssues } from "../domain/issues"
 import { getModel } from "../domain/models"
 import { parsePrompt } from "../domain/parser"
 import { getProviderPreset } from "../domain/provider-presets"
@@ -71,8 +72,11 @@ export function PromptWorkspacePage() {
     lockedSegmentNames,
     setContent,
     addSegment,
+    removeSegment,
     addShortcut,
+    removeShortcut,
     addVariable,
+    removeVariable,
     setSelectedModel,
     setProvider,
     toggleSegmentLock,
@@ -93,8 +97,11 @@ export function PromptWorkspacePage() {
       lockedSegmentNames: state.lockedSegmentNames,
       setContent: state.setContent,
       addSegment: state.addSegment,
+      removeSegment: state.removeSegment,
       addShortcut: state.addShortcut,
+      removeShortcut: state.removeShortcut,
       addVariable: state.addVariable,
+      removeVariable: state.removeVariable,
       setSelectedModel: state.setSelectedModel,
       setProvider: state.setProvider,
       toggleSegmentLock: state.toggleSegmentLock,
@@ -114,6 +121,10 @@ export function PromptWorkspacePage() {
   const duplicateIssues = useMemo(
     () => detectDuplicateInstructions(content, parsed),
     [content, parsed]
+  )
+  const issues = useMemo(
+    () => collectPromptIssues(content, parsed, duplicateIssues),
+    [content, duplicateIssues, parsed]
   )
   const cachePrefix = useMemo(
     () => findCacheFriendlyPrefix(content, parsed, segmentLibrary),
@@ -225,8 +236,11 @@ export function PromptWorkspacePage() {
   }, [])
 
   const handleCopyFixRequest = useCallback(
-    (issues: typeof duplicateIssues) =>
-      copyRepairRequest(issues, getProviderPreset(selectedProviderId).label),
+    (selectedIssues: typeof issues) =>
+      copyRepairRequest(
+        selectedIssues,
+        getProviderPreset(selectedProviderId).label
+      ),
     [copyRepairRequest, selectedProviderId]
   )
 
@@ -257,7 +271,9 @@ export function PromptWorkspacePage() {
                 segments={segmentLibrary}
                 shortcuts={shortcuts}
                 onAddSegment={addSegment}
+                onRemoveSegment={removeSegment}
                 onAddShortcut={addShortcut}
+                onRemoveShortcut={removeShortcut}
                 sourcePrefix="desktop"
               />
             </aside>
@@ -302,10 +318,11 @@ export function PromptWorkspacePage() {
                 isTokenEstimate={tokenCountsAreEstimates}
                 variables={variables}
                 separator={separator}
-                duplicateIssues={duplicateIssues}
+                issues={issues}
                 onModelChange={setSelectedModel}
                 onProviderChange={setProvider}
                 onAddVariable={addVariable}
+                onRemoveVariable={removeVariable}
                 onSeparatorChange={handleSeparatorChange}
                 onCopyFixRequest={handleCopyFixRequest}
               />
@@ -322,7 +339,9 @@ export function PromptWorkspacePage() {
                 segments={segmentLibrary}
                 shortcuts={shortcuts}
                 onAddSegment={addSegment}
+                onRemoveSegment={removeSegment}
                 onAddShortcut={addShortcut}
+                onRemoveShortcut={removeShortcut}
                 sourcePrefix="mobile"
               />
             </SheetContent>
@@ -345,10 +364,11 @@ export function PromptWorkspacePage() {
                 isTokenEstimate={tokenCountsAreEstimates}
                 variables={variables}
                 separator={separator}
-                duplicateIssues={duplicateIssues}
+                issues={issues}
                 onModelChange={setSelectedModel}
                 onProviderChange={setProvider}
                 onAddVariable={addVariable}
+                onRemoveVariable={removeVariable}
                 onSeparatorChange={handleSeparatorChange}
                 onCopyFixRequest={handleCopyFixRequest}
               />
@@ -363,7 +383,7 @@ export function PromptWorkspacePage() {
           modelLabel={model.label}
           tokenCount={tokenCount}
           isTokenEstimate={tokenCountsAreEstimates}
-          diagnosticCount={parsed.diagnostics.length}
+          issueCount={issues.length}
         />
       </div>
     </div>

@@ -4,17 +4,17 @@ import { ClipboardCheck } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 
-import type { DuplicateIssue } from "../domain/duplicate-detection"
+import type { PromptIssue } from "../domain/issues"
 
-interface DuplicateIssuesPanelProps {
-  issues: DuplicateIssue[]
-  onCopyFixRequest: (issues: DuplicateIssue[]) => void
+interface IssuesPanelProps {
+  issues: PromptIssue[]
+  onCopyFixRequest: (issues: PromptIssue[]) => void
 }
 
-export const DuplicateIssuesPanel = memo(function DuplicateIssuesPanel({
+export const IssuesPanel = memo(function IssuesPanel({
   issues,
   onCopyFixRequest,
-}: DuplicateIssuesPanelProps) {
+}: IssuesPanelProps) {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(
     () => new Set(issues.map((issue) => issue.id))
   )
@@ -26,18 +26,16 @@ export const DuplicateIssuesPanel = memo(function DuplicateIssuesPanel({
   const selected = issues.filter((issue) => selectedIds.has(issue.id))
 
   return (
-    <div className="space-y-2" aria-label="Duplicate instruction issues">
+    <div className="space-y-2" aria-label="Prompt issues">
       <div className="flex items-center justify-between">
-        <span className="text-xs font-medium">Duplicate instructions</span>
+        <span className="text-xs font-medium">Issues</span>
         <Badge variant={issues.length ? "secondary" : "outline"}>
           {issues.length}
         </Badge>
       </div>
 
       {issues.length === 0 ? (
-        <p className="text-[10px] text-muted-foreground">
-          No exact, near-exact, or semantic duplicates detected.
-        </p>
+        <p className="text-[10px] text-muted-foreground">No issues detected.</p>
       ) : (
         <div className="space-y-1.5">
           {issues.map((issue) => (
@@ -59,25 +57,33 @@ export const DuplicateIssuesPanel = memo(function DuplicateIssuesPanel({
                 }}
               />
               <span className="min-w-0 space-y-1">
-                <span className="flex items-center gap-1">
+                <span className="flex flex-wrap items-center gap-1">
                   <Badge
-                    variant="outline"
+                    variant={
+                      issue.severity === "error" ? "destructive" : "outline"
+                    }
                     className="rounded-sm px-1 py-0 text-[8px] uppercase"
                   >
-                    {issue.kind}
+                    {issue.label}
                   </Badge>
-                  <span className="text-muted-foreground">
-                    ~{issue.estimatedRemovableTokens} removable tokens
+                  {issue.estimatedRemovableTokens !== undefined && (
+                    <span className="text-muted-foreground">
+                      ~{issue.estimatedRemovableTokens} removable tokens
+                    </span>
+                  )}
+                </span>
+                <span className="block text-muted-foreground">
+                  {issue.message}
+                </span>
+                {issue.locations.map((location) => (
+                  <span
+                    key={`${location.segmentName}:${location.line}:${location.text}`}
+                    className="block truncate"
+                  >
+                    {location.segmentName}, line {location.line}:{" "}
+                    {location.text}
                   </span>
-                </span>
-                <span className="block truncate">
-                  {issue.first.segmentName}, line {issue.first.line}:{" "}
-                  {issue.first.text}
-                </span>
-                <span className="block truncate">
-                  {issue.second.segmentName}, line {issue.second.line}:{" "}
-                  {issue.second.text}
-                </span>
+                ))}
               </span>
             </label>
           ))}

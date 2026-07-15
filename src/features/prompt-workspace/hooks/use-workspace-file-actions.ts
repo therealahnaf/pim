@@ -8,7 +8,7 @@ import {
   serializeFString,
   serializeRepairRequest,
 } from "../domain/serializers"
-import type { DuplicateIssue } from "../domain/duplicate-detection"
+import type { PromptIssue } from "../domain/issues"
 import type { PromptWorkspace } from "../domain/types"
 import {
   contentFromMarkdown,
@@ -89,7 +89,7 @@ export function useWorkspaceFileActions({
   }, [workspace])
 
   const copyRepairRequest = useCallback(
-    async (issues: DuplicateIssue[], providerLabel: string) => {
+    async (issues: PromptIssue[], providerLabel: string) => {
       try {
         await copyText(
           serializeRepairRequest(
