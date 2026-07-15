@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest"
 
 import { SEPARATOR_PRESETS } from "../domain/separators"
-import { getPromptCompletionContext } from "./register-prompt-language"
+import {
+  createSegmentCompletionSnippet,
+  getPromptCompletionContext,
+} from "./register-prompt-language"
 
 describe("getPromptCompletionContext", () => {
   it("recognizes variable references at token boundaries", () => {
@@ -54,5 +57,17 @@ describe("getPromptCompletionContext", () => {
       getPromptCompletionContext("Use <strong", SEPARATOR_PRESETS.html)
     ).toBeNull()
     expect(getPromptCompletionContext("</", SEPARATOR_PRESETS.html)).toBeNull()
+  })
+
+  it("builds full segment snippets with the caret in the body", () => {
+    expect(
+      createSegmentCompletionSnippet("role", SEPARATOR_PRESETS.html, "  ")
+    ).toBe("role>\n  $0\n  </role>")
+    expect(
+      createSegmentCompletionSnippet("role", SEPARATOR_PRESETS.mustache)
+    ).toBe("role}}\n$0\n{{/role}}")
+    expect(
+      createSegmentCompletionSnippet("role", SEPARATOR_PRESETS.brackets)
+    ).toBe("role]]\n$0\n[[/role]]")
   })
 })

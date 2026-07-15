@@ -58,6 +58,14 @@ export function getPromptCompletionContext(
   }
 }
 
+export function createSegmentCompletionSnippet(
+  name: string,
+  separator: SeparatorDefinition,
+  indentation = ""
+) {
+  return `${name}${separator.openEnd}\n${indentation}$0\n${indentation}${separator.closeStart}${name}${separator.closeEnd}`
+}
+
 export function configurePromptLanguage(
   monaco: Monaco,
   separator: SeparatorDefinition,
@@ -129,12 +137,22 @@ export function configurePromptLanguage(
         }
 
         if (context?.kind !== "segment") return { suggestions: [] }
+        const indentation = beforeCursor.slice(
+          0,
+          beforeCursor.length - beforeCursor.trimStart().length
+        )
 
         return {
           suggestions: segments.map((segment) => ({
             label: segment.label,
             kind: monaco.languages.CompletionItemKind.Snippet,
-            insertText: `${segment.name}${separator.openEnd}`,
+            insertText: createSegmentCompletionSnippet(
+              segment.name,
+              separator,
+              indentation
+            ),
+            insertTextRules:
+              monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
             filterText: segment.name,
             range: new monaco.Range(
               position.lineNumber,
@@ -142,7 +160,7 @@ export function configurePromptLanguage(
               position.lineNumber,
               position.column
             ),
-            detail: `Open ${segment.name} segment`,
+            detail: `Insert ${segment.name} segment`,
           })),
         }
       },

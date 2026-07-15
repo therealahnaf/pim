@@ -110,19 +110,28 @@ test("shows variable suggestions when typing @", async ({ page }) => {
   await expect(suggestions).toContainText("age")
 })
 
-test("shows segment suggestions when typing the opening separator", async ({
+test("inserts a complete segment suggestion with the caret in its body", async ({
   page,
 }) => {
   await page.goto("/")
   await page.locator(".monaco-editor .view-lines").click()
   await page.keyboard.press("Control+A")
-  await page.keyboard.type("<")
+  await page.keyboard.type("<ro")
 
   const suggestions = page.locator(".suggest-widget.visible")
   await expect(suggestions).toBeVisible()
   await expect(suggestions).toContainText("Role")
-  await expect(suggestions).toContainText("Personality")
-  await expect(suggestions).toContainText("Main task")
+  await page.keyboard.press("Enter")
+  await page.keyboard.type("Cursor body")
+
+  const renderedLines = await page
+    .locator(".monaco-editor .view-line")
+    .allTextContents()
+  expect(renderedLines.map((line) => line.replaceAll("\u00a0", " "))).toEqual([
+    "<role>",
+    "Cursor body",
+    "</role>",
+  ])
 })
 
 test("shows folding controls and collapses a complete segment", async ({
