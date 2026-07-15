@@ -6,7 +6,6 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Progress } from "@/components/ui/progress"
 import {
   Select,
   SelectContent,
@@ -26,6 +25,7 @@ import type {
   SeparatorDefinition,
 } from "../domain/types"
 import { isSnakeCase, validateVariableName } from "../domain/validation"
+import { ContextUsage } from "./context-usage"
 import type { PromptIssue } from "../domain/issues"
 import { IssuesPanel } from "./issues-panel"
 
@@ -34,6 +34,7 @@ interface ToolsPanelProps {
   model: ModelDefinition
   providerId: ProviderId
   tokenCount: number
+  cacheFriendlyTokenCount: number
   isCounting: boolean
   isTokenEstimate: boolean
   variables: PromptVariable[]
@@ -56,6 +57,7 @@ export const ToolsPanel = memo(function ToolsPanel({
   model,
   providerId,
   tokenCount,
+  cacheFriendlyTokenCount,
   isCounting,
   isTokenEstimate,
   variables,
@@ -71,8 +73,6 @@ export const ToolsPanel = memo(function ToolsPanel({
   const [isAddingVariable, setIsAddingVariable] = useState(false)
   const [variableName, setVariableName] = useState("")
   const [variableError, setVariableError] = useState<string | null>(null)
-  const percentage = Math.min((tokenCount / model.contextWindow) * 100, 100)
-  const remaining = Math.max(model.contextWindow - tokenCount, 0)
   const providerPreset = getProviderPreset(providerId)
   const providerModels = getModelsForProvider(providerId)
 
@@ -161,26 +161,13 @@ export const ToolsPanel = memo(function ToolsPanel({
           </p>
         </div>
 
-        <div className="space-y-2">
-          <div className="flex items-center justify-between text-xs">
-            <span>Available context</span>
-            <span className="text-muted-foreground tabular-nums">
-              {formatNumber(tokenCount)} / {formatNumber(model.contextWindow)}
-            </span>
-          </div>
-          <Progress
-            value={percentage}
-            aria-label={`${percentage.toFixed(1)}% context used`}
-          />
-          <div className="flex justify-between text-[11px] text-muted-foreground">
-            <span>{formatNumber(remaining)} remaining</span>
-            <span>
-              {isCounting
-                ? "Counting…"
-                : `${percentage.toFixed(2)}% used${isTokenEstimate ? " · estimate" : ""}`}
-            </span>
-          </div>
-        </div>
+        <ContextUsage
+          tokenCount={tokenCount}
+          cacheFriendlyTokenCount={cacheFriendlyTokenCount}
+          contextWindow={model.contextWindow}
+          isCounting={isCounting}
+          isTokenEstimate={isTokenEstimate}
+        />
 
         <Separator />
 

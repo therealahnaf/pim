@@ -265,28 +265,30 @@ function PromptEditorComponent(
     if (!editorInstance || !monacoInstance) return
     const model = editorInstance.getModel()
     if (!model) return
-    const endPosition = model.getPositionAt(
-      Math.min(cachePrefix.endOffset, model.getValueLength())
+    const boundaryLine = Math.max(
+      1,
+      Math.min(cachePrefix.endLine, model.getLineCount())
     )
     const decorations = editorInstance.createDecorationsCollection(
       cachePrefix.endOffset > 0
         ? [
             {
-              range: new monacoInstance.Range(
-                1,
-                1,
-                endPosition.lineNumber,
-                endPosition.column
-              ),
+              range: new monacoInstance.Range(boundaryLine, 1, boundaryLine, 1),
               options: {
-                inlineClassName: "cache-friendly-prefix-text",
+                linesDecorationsClassName: "cache-friendly-boundary-marker",
+                linesDecorationsTooltip: "Cache-friendly prefix ends here",
               },
             },
           ]
         : []
     )
     return () => decorations.clear()
-  }, [cachePrefix.endOffset, editorInstance, monacoInstance])
+  }, [
+    cachePrefix.endLine,
+    cachePrefix.endOffset,
+    editorInstance,
+    monacoInstance,
+  ])
 
   useEffect(() => {
     if (!editorInstance || !monacoInstance) return
@@ -475,12 +477,9 @@ function PromptEditorComponent(
       ))}
 
       {cachePrefix.endOffset > 0 && (
-        <div
-          className="pointer-events-none absolute bottom-2 left-14 z-20 border border-emerald-600/20 bg-emerald-50/90 px-2 py-1 text-[10px] text-emerald-900 shadow-sm dark:bg-emerald-950/80 dark:text-emerald-100"
-          aria-label="Cache-friendly prefix"
-        >
-          Cache-friendly prefix
-        </div>
+        <span className="sr-only" aria-label="Cache-friendly boundary">
+          Cache-friendly prefix ends at line {cachePrefix.endLine}
+        </span>
       )}
 
       {dropLineTop !== null && (

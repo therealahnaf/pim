@@ -135,12 +135,16 @@ export function PromptWorkspacePage() {
     () =>
       Object.fromEntries([
         ["total", compiledContent],
+        [
+          "cache-friendly-prefix",
+          compilePrompt(content.slice(0, cachePrefix.endOffset)),
+        ],
         ...parsed.segments.map((segment) => [
           segment.key,
           compileSegment(content, segment),
         ]),
       ]),
-    [compiledContent, content, parsed.segments]
+    [cachePrefix.endOffset, compiledContent, content, parsed.segments]
   )
   const {
     counts: tokenCounts,
@@ -148,6 +152,7 @@ export function PromptWorkspacePage() {
     isEstimate: tokenCountsAreEstimates,
   } = useTokenCounts(tokenInputs, model)
   const tokenCount = tokenCounts.total ?? 0
+  const cacheFriendlyTokenCount = tokenCounts["cache-friendly-prefix"] ?? 0
   const workspace = useMemo<PromptWorkspace>(
     () => ({
       schemaVersion: 1,
@@ -314,6 +319,7 @@ export function PromptWorkspacePage() {
                 model={model}
                 providerId={selectedProviderId}
                 tokenCount={tokenCount}
+                cacheFriendlyTokenCount={cacheFriendlyTokenCount}
                 isCounting={isCounting}
                 isTokenEstimate={tokenCountsAreEstimates}
                 variables={variables}
@@ -360,6 +366,7 @@ export function PromptWorkspacePage() {
                 model={model}
                 providerId={selectedProviderId}
                 tokenCount={tokenCount}
+                cacheFriendlyTokenCount={cacheFriendlyTokenCount}
                 isCounting={isCounting}
                 isTokenEstimate={tokenCountsAreEstimates}
                 variables={variables}

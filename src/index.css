@@ -81,6 +81,7 @@
     --sidebar-accent-foreground: oklch(0.218 0.008 223.9);
     --sidebar-border: oklch(0.925 0.005 214.3);
     --sidebar-ring: oklch(0.723 0.014 214.4);
+    --cache-friendly: oklch(0.62 0.13 155);
 }
 
 .dark {
@@ -115,6 +116,7 @@
     --sidebar-accent-foreground: oklch(0.987 0.002 197.1);
     --sidebar-border: oklch(1 0 0 / 10%);
     --sidebar-ring: oklch(0.56 0.021 213.5);
+    --cache-friendly: oklch(0.72 0.12 155);
 }
 
 @layer base {
@@ -139,9 +141,14 @@
     }
 }
 
-.monaco-editor .cache-friendly-prefix-text {
-  background: color-mix(in oklab, oklch(0.72 0.12 155) 11%, transparent);
-  border-bottom: 1px solid color-mix(in oklab, oklch(0.62 0.13 155) 22%, transparent);
+.monaco-editor .cache-friendly-boundary-marker {
+  background: radial-gradient(
+    circle at center,
+    var(--cache-friendly) 0 3px,
+    color-mix(in oklab, var(--cache-friendly) 35%, var(--background)) 3.5px 5px,
+    transparent 5.5px
+  );
+  cursor: help;
 }
 
 .monaco-editor .locked-segment-line {

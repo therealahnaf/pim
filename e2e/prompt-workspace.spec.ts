@@ -275,7 +275,22 @@ test("shows cache and live segment token guidance while excluding comments", asy
   await context.grantPermissions(["clipboard-read", "clipboard-write"])
   await page.goto("/")
 
-  await expect(page.getByLabel("Cache-friendly prefix")).toBeVisible()
+  await expect(page.getByLabel("Cache-friendly boundary")).toHaveCount(1)
+  await expect(page.locator(".cache-friendly-boundary-marker")).toHaveCount(1)
+  await expect(page.locator(".cache-friendly-prefix-text")).toHaveCount(0)
+
+  await expect(page.getByText(/\d+ cache-friendly tokens/)).toBeVisible()
+  const contextBar = page.getByRole("progressbar", {
+    name: /context used; \d+ cache-friendly tokens/,
+  })
+  await expect(contextBar).toBeVisible()
+  const cacheColor = await page
+    .getByTestId("cache-friendly-context")
+    .evaluate((element) => getComputedStyle(element).backgroundColor)
+  const requestColor = await page
+    .getByTestId("request-context")
+    .evaluate((element) => getComputedStyle(element).backgroundColor)
+  expect(cacheColor).not.toBe(requestColor)
   const roleTokenBadge = page.locator('[title="Model tokenizer count"]').first()
   await expect(roleTokenBadge).not.toContainText("0 tokens")
   const initialRoleCount = await roleTokenBadge.textContent()
