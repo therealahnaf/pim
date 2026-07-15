@@ -6,7 +6,7 @@ import { BUILT_IN_SHORTCUTS } from "../domain/built-in-shortcuts"
 import { DEFAULT_MODEL, getModel, getModelsForProvider } from "../domain/models"
 import { parsePrompt } from "../domain/parser"
 import { configureSegmentLibraryForProvider } from "../domain/provider-presets"
-import { DEFAULT_SEPARATOR } from "../domain/separators"
+import { DEFAULT_SEPARATOR, SEPARATOR_PRESETS } from "../domain/separators"
 import {
   insertSegmentAtLine,
   migrateSeparators,
@@ -225,7 +225,7 @@ export const useWorkspaceStore = create<WorkspaceStore>()(
     }),
     {
       name: "prompt-editor-workspace-v1",
-      version: 2,
+      version: 3,
       migrate: (persistedState) => {
         const state = persistedState as Partial<PromptWorkspace>
         const builtInsByName = new Map(
@@ -249,7 +249,9 @@ export const useWorkspaceStore = create<WorkspaceStore>()(
           ),
           shortcuts: state.shortcuts ?? BUILT_IN_SHORTCUTS,
           variables: state.variables ?? INITIAL_WORKSPACE.variables,
-          separator: state.separator ?? DEFAULT_SEPARATOR,
+          separator: state.separator
+            ? (SEPARATOR_PRESETS[state.separator.id] ?? DEFAULT_SEPARATOR)
+            : DEFAULT_SEPARATOR,
           selectedModelId,
           selectedProviderId:
             state.selectedProviderId ?? getModel(selectedModelId).providerId,

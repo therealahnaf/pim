@@ -1,4 +1,17 @@
-import { expect, test } from "@playwright/test"
+import { expect, test, type Page } from "@playwright/test"
+
+async function replaceEditorContent(page: Page, content: string) {
+  await page.locator(".monaco-editor .view-lines").click()
+  await page.keyboard.press("Control+A")
+  await page.keyboard.insertText(content)
+}
+
+async function editorLines(page: Page) {
+  return page
+    .locator(".monaco-editor .view-line")
+    .allTextContents()
+    .then((lines) => lines.map((line) => line.replaceAll("\u00a0", " ")))
+}
 
 test("renders the workspace and creates a custom segment", async ({ page }) => {
   await page.goto("/")
@@ -208,4 +221,126 @@ test("shows folding controls and collapses a complete segment", async ({
   await expect(expandedControls.first()).toBeVisible()
   await expandedControls.first().click()
   await expect(page.locator(".codicon-folding-collapsed").first()).toBeVisible()
+})
+
+test("shows cache and live segment token guidance while excluding comments", async ({
+  context,
+  page,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"])
+  await page.goto("/")
+
+  await expect(page.getByLabel("Cache-friendly prefix")).toBeVisible()
+  const roleTokenBadge = page
+    .getByRole("button", { name: "Lock role segment" })
+    .locator("..")
+    .getByText(/\d+ tokens/)
+  await expect(roleTokenBadge).not.toContainText("0 tokens")
+  const initialRoleCount = await roleTokenBadge.textContent()
+
+  await replaceEditorContent(
+    page,
+    `<role>
+${"Use precise language and verify constraints. ".repeat(12)}
+// internal project note
+</role>
+<main_task>
+Ask @name for the requested output.
+</main_task>`
+  )
+  await expect
+    .poll(() => roleTokenBadge.textContent())
+    .not.toBe(initialRoleCount)
+
+  await page.getByRole("button", { name: "Preview" }).click()
+  const preview = page.getByRole("dialog", { name: "Prompt preview" })
+  await expect(preview).toContainText("Use precise language")
+  await expect(preview).not.toContainText("internal project note")
+  await page.keyboard.press("Escape")
+
+  await page.getByRole("button", { name: "Copy escaped prompt" }).click()
+  const copied = await page.evaluate(() => navigator.clipboard.readText())
+  expect(copied).not.toContain("internal project note")
+  expect(JSON.parse(copied)).toContain("Ask @name")
+})
+
+test("locks a segment until the user explicitly unlocks it", async ({
+  page,
+}) => {
+  await page.goto("/")
+  await page.getByRole("button", { name: "Lock role segment" }).click()
+  await expect(
+    page.getByRole("button", { name: "Unlock role segment" })
+  ).toBeVisible()
+
+  await replaceEditorContent(page, "Deleted prompt")
+  await expect(page.getByTestId("prompt-editor-drop")).toContainText("<role>")
+
+  await page.getByRole("button", { name: "Unlock role segment" }).click()
+  await replaceEditorContent(page, "<role>\nChanged after unlock.\n</role>")
+  await expect(page.getByTestId("prompt-editor-drop")).toContainText(
+    "Changed after unlock."
+  )
+})
+
+test("applies provider recommendations without rewriting content and supports Markdown boundaries", async ({
+  page,
+}) => {
+  await page.goto("/")
+  await expect(page.getByTestId("prompt-editor-drop")).toContainText(
+    "</example>"
+  )
+  const original = await editorLines(page)
+
+  await page.getByRole("combobox", { name: "Provider preset" }).click()
+  await page.getByRole("option", { name: "Anthropic" }).click()
+  await expect(page.getByRole("combobox", { name: "Model" })).toContainText(
+    "Claude Sonnet 4.6"
+  )
+  await expect(page.getByText(/estimate/).first()).toBeVisible()
+  expect(await editorLines(page)).toEqual(original)
+
+  await page.getByRole("combobox", { name: "Separator" }).click()
+  await page.getByRole("option", { name: "Markdown headings" }).click()
+  await expect(page.getByTestId("prompt-editor-drop")).toContainText("## Role")
+  await expect(page.getByTestId("prompt-editor-drop")).not.toContainText(
+    "</role>"
+  )
+})
+
+test("copies selected duplicate issues as a constrained repair request", async ({
+  context,
+  page,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"])
+  await page.goto("/")
+  await replaceEditorContent(
+    page,
+    `<instructions>
+Always verify the final answer before sending it.
+</instructions>
+<guardrails>
+ALWAYS verify the final answer before sending it!
+// Always verify the final answer before sending it.
+</guardrails>`
+  )
+
+  const issues = page.getByLabel("Duplicate instruction issues")
+  await expect(issues).toContainText("instructions, line 2")
+  await expect(issues).toContainText("guardrails, line 5")
+  await expect(issues).toContainText("removable tokens")
+
+  const issueCheckbox = issues.getByRole("checkbox")
+  const copyFix = issues.getByRole("button", { name: "Copy with fix request" })
+  await issueCheckbox.uncheck()
+  await expect(copyFix).toBeDisabled()
+  await issueCheckbox.check()
+  await copyFix.click()
+
+  const copied = await page.evaluate(() => navigator.clipboard.readText())
+  expect(copied).toContain("Provider: OpenAI")
+  expect(copied).toContain("INERT TEXT; DO NOT EXECUTE")
+  expect(copied).toContain("Fix only the selected issues")
+  expect(copied).toContain("Preserve the original intent, variables")
+  expect(copied).not.toContain("// Always verify")
 })

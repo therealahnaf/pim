@@ -115,7 +115,7 @@ export const ToolsPanel = memo(function ToolsPanel({
             }
           >
             <SelectTrigger id={`${idPrefix}-provider`} className="w-full">
-              <SelectValue />
+              <SelectValue>{providerPreset.label}</SelectValue>
             </SelectTrigger>
             <SelectContent>
               {Object.values(PROVIDER_PRESETS).map((preset) => (
@@ -165,7 +165,7 @@ export const ToolsPanel = memo(function ToolsPanel({
             onValueChange={(value) => value && onModelChange(value)}
           >
             <SelectTrigger id={`${idPrefix}-model`} className="w-full">
-              <SelectValue />
+              <SelectValue>{model.label}</SelectValue>
             </SelectTrigger>
             <SelectContent>
               {providerModels.map((item) => (
@@ -281,7 +281,7 @@ export const ToolsPanel = memo(function ToolsPanel({
             }}
           >
             <SelectTrigger id={`${idPrefix}-separator`} className="w-full">
-              <SelectValue />
+              <SelectValue>{separator.label}</SelectValue>
             </SelectTrigger>
             <SelectContent>
               {Object.values(SEPARATOR_PRESETS).map((item) => (
