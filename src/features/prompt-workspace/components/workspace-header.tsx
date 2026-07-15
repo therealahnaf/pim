@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/tooltip"
 
 import { ActionMenubar } from "./action-menubar"
+import { ThemeToggle } from "./theme-toggle"
 
 interface WorkspaceHeaderProps {
   onOpenSegments: () => void
@@ -94,9 +95,10 @@ export const WorkspaceHeader = memo(function WorkspaceHeader({
         >
           <SlidersHorizontal />
         </Button>
+        <ThemeToggle />
       </div>
 
-      <div className="absolute right-12 sm:hidden">
+      <div className="absolute right-20 sm:hidden">
         <ActionMenubar
           onPreview={onPreview}
           onSaveMarkdown={onSaveMarkdown}

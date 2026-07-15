@@ -14,6 +14,27 @@ async function editorLines(page: Page) {
     .then((lines) => lines.map((line) => line.replaceAll("\u00a0", " ")))
 }
 
+test("defaults to dark theme and persists the header toggle", async ({
+  page,
+}) => {
+  await page.goto("/")
+
+  await expect(page.locator("html")).toHaveClass(/dark/)
+  await expect(page.locator(".monaco-editor.vs-dark")).toBeVisible()
+  await expect(
+    page.getByLabel("Request-specific", { exact: true })
+  ).toHaveCount(0)
+
+  await page.getByRole("button", { name: "Switch to light theme" }).click()
+  await expect(page.locator("html")).not.toHaveClass(/dark/)
+  await expect(
+    page.getByRole("button", { name: "Switch to dark theme" })
+  ).toBeVisible()
+
+  await page.reload()
+  await expect(page.locator("html")).not.toHaveClass(/dark/)
+})
+
 test("renders the workspace and creates a custom segment", async ({ page }) => {
   await page.goto("/")
   await expect(

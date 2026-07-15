@@ -48,13 +48,6 @@ const DraggableSegment = memo(function DraggableSegment({
         {...attributes}
       >
         <span className="truncate">{segment.label}</span>
-        {segment.requestSpecific && (
-          <span
-            className="ml-auto size-1.5 shrink-0 rounded-full bg-amber-500"
-            title="Request-specific"
-            aria-label="Request-specific"
-          />
-        )}
       </Button>
       {removable && (
         <Button

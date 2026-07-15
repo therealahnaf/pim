@@ -11,6 +11,7 @@ import {
 import Editor, { type OnMount } from "@monaco-editor/react"
 import { useDroppable } from "@dnd-kit/core"
 import type { editor } from "monaco-editor"
+import { useTheme } from "next-themes"
 
 import { cn } from "@/lib/utils"
 
@@ -76,6 +77,7 @@ function PromptEditorComponent(
 ) {
   const [editorInstance, setEditorInstance] =
     useState<editor.IStandaloneCodeEditor | null>(null)
+  const { resolvedTheme } = useTheme()
   const [monacoInstance, setMonacoInstance] = useState<Monaco | null>(null)
   const [dropLine, setDropLine] = useState<number | null>(null)
   const [layoutRevision, refreshLayout] = useReducer((value) => value + 1, 0)
@@ -421,6 +423,7 @@ function PromptEditorComponent(
       <Editor
         defaultValue={content}
         language={PROMPT_LANGUAGE_ID}
+        theme={resolvedTheme === "light" ? "light" : "vs-dark"}
         onChange={handleChange}
         onMount={handleMount}
         loading={
