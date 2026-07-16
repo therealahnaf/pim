@@ -34,6 +34,7 @@ import { detectDuplicateInstructions } from "../domain/duplicate-detection"
 import { collectPromptIssues } from "../domain/issues"
 import { getModel } from "../domain/models"
 import { parsePrompt } from "../domain/parser"
+import { compilePimSource } from "../domain/pim-compiler"
 import { getProviderPreset } from "../domain/provider-presets"
 import type { PromptWorkspace, SeparatorDefinition } from "../domain/types"
 import { useTokenCounts } from "../hooks/use-token-count"
@@ -68,6 +69,9 @@ export function PromptWorkspacePage() {
   const [segmentsOpen, setSegmentsOpen] = useState(false)
   const [toolsOpen, setToolsOpen] = useState(false)
   const [previewOpen, setPreviewOpen] = useState(false)
+  const [pimTargetOverride, setSelectedPimTarget] = useState<string | null>(
+    null
+  )
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } })
   )
@@ -127,26 +131,56 @@ export function PromptWorkspacePage() {
       applyPimConfig: state.applyPimConfig,
     }))
   )
+  const mountedDirectory = useMountedDirectory(content, setContent)
+  const activePimConfig = mountedDirectory.pimConfig
+  const isPimSource = Boolean(
+    activePimConfig && mountedDirectory.activeFile?.path.endsWith(".prompt.md")
+  )
+  const selectedPimTarget =
+    pimTargetOverride && activePimConfig?.compiler.targets[pimTargetOverride]
+      ? pimTargetOverride
+      : (activePimConfig?.compiler.defaultTarget ?? "markdown")
 
   const parsed = useMemo(
     () => parsePrompt(content, separator),
     [content, separator]
   )
+  const pimCompilation = useMemo(
+    () =>
+      isPimSource && activePimConfig
+        ? compilePimSource(content, activePimConfig, selectedPimTarget)
+        : null,
+    [activePimConfig, content, isPimSource, selectedPimTarget]
+  )
+  const compileOutput = useCallback(
+    (source: string) =>
+      isPimSource && activePimConfig
+        ? compilePimSource(source, activePimConfig, selectedPimTarget).output
+        : compilePrompt(source, commentPrefix),
+    [activePimConfig, commentPrefix, isPimSource, selectedPimTarget]
+  )
   const compiledContent = useMemo(
-    () => compilePrompt(content, commentPrefix),
-    [commentPrefix, content]
+    () => pimCompilation?.output ?? compileOutput(content),
+    [compileOutput, content, pimCompilation?.output]
   )
   const duplicateIssues = useMemo(
     () => detectDuplicateInstructions(content, parsed, commentPrefix),
     [commentPrefix, content, parsed]
   )
   const issues = useMemo(
-    () => collectPromptIssues(content, parsed, duplicateIssues),
-    [content, duplicateIssues, parsed]
+    () =>
+      collectPromptIssues(
+        content,
+        parsed,
+        duplicateIssues,
+        pimCompilation?.diagnostics
+      ),
+    [content, duplicateIssues, parsed, pimCompilation?.diagnostics]
   )
   const cachePrefix = useMemo(
-    () => findCacheFriendlyPrefix(content, parsed, segmentLibrary),
-    [content, parsed, segmentLibrary]
+    () =>
+      findCacheFriendlyPrefix(content, parsed, segmentLibrary, commentPrefix),
+    [commentPrefix, content, parsed, segmentLibrary]
   )
   const model = useMemo(() => getModel(selectedModelId), [selectedModelId])
   const tokenInputs = useMemo(
@@ -155,18 +189,27 @@ export function PromptWorkspacePage() {
         ["total", compiledContent],
         [
           "cache-friendly-prefix",
-          compilePrompt(content.slice(0, cachePrefix.endOffset), commentPrefix),
+          compileOutput(content.slice(0, cachePrefix.endOffset)),
         ],
         ...parsed.segments.map((segment) => [
           segment.key,
-          compileSegment(content, segment, commentPrefix),
+          isPimSource
+            ? compileOutput(
+                content.slice(
+                  segment.fullRange.startOffset,
+                  segment.fullRange.endOffset
+                )
+              )
+            : compileSegment(content, segment, commentPrefix),
         ]),
       ]),
     [
       cachePrefix.endOffset,
       commentPrefix,
+      compileOutput,
       compiledContent,
       content,
+      isPimSource,
       parsed.segments,
     ]
   )
@@ -211,10 +254,10 @@ export function PromptWorkspacePage() {
     importFile,
   } = useWorkspaceFileActions({
     workspace,
+    compiledContent,
     replaceWorkspace,
     importPlainContent,
   })
-  const mountedDirectory = useMountedDirectory(content, setContent)
   const mountedActiveFile = mountedDirectory.activeFile
   const saveMountedFile = mountedDirectory.saveActiveFile
 
@@ -375,6 +418,8 @@ export function PromptWorkspacePage() {
                   onChange={setContent}
                   onToggleSegmentLock={toggleSegmentLock}
                   onLockedEdit={handleLockedEdit}
+                  variableStyle={isPimSource ? "double-curly" : "at"}
+                  commentPrefix={commentPrefix}
                 />
               </Suspense>
             </main>
@@ -406,7 +451,12 @@ export function PromptWorkspacePage() {
                   onRemoveVariable={removeVariable}
                   onSeparatorChange={handleSeparatorChange}
                   onCopyFixRequest={handleCopyFixRequest}
-                  isPimSource={mountedDirectory.pimWorkspaceStatus === "ready"}
+                  isPimSource={isPimSource}
+                  compilerTargets={Object.entries(
+                    activePimConfig?.compiler.targets ?? {}
+                  ).map(([id, target]) => ({ id, format: target.format }))}
+                  selectedCompilerTarget={selectedPimTarget}
+                  onCompilerTargetChange={setSelectedPimTarget}
                 />
               </RightWorkspacePanel>
             </Sidebar>
@@ -458,9 +508,12 @@ export function PromptWorkspacePage() {
                     onRemoveVariable={removeVariable}
                     onSeparatorChange={handleSeparatorChange}
                     onCopyFixRequest={handleCopyFixRequest}
-                    isPimSource={
-                      mountedDirectory.pimWorkspaceStatus === "ready"
-                    }
+                    isPimSource={isPimSource}
+                    compilerTargets={Object.entries(
+                      activePimConfig?.compiler.targets ?? {}
+                    ).map(([id, target]) => ({ id, format: target.format }))}
+                    selectedCompilerTarget={selectedPimTarget}
+                    onCompilerTargetChange={setSelectedPimTarget}
                   />
                 </RightWorkspacePanel>
               </SheetContent>
@@ -476,6 +529,7 @@ export function PromptWorkspacePage() {
           tokenCount={tokenCount}
           isTokenEstimate={tokenCountsAreEstimates}
           issueCount={issues.length}
+          outputLabel={isPimSource ? selectedPimTarget : undefined}
         />
       </div>
     </div>

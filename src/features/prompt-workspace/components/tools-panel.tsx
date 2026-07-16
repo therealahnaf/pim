@@ -47,6 +47,12 @@ interface ToolsPanelProps {
   onSeparatorChange: (separator: SeparatorDefinition) => boolean
   onCopyFixRequest: (issues: PromptIssue[]) => void
   isPimSource?: boolean
+  compilerTargets?: Array<{
+    id: string
+    format: "markdown" | "xml" | "plain"
+  }>
+  selectedCompilerTarget?: string
+  onCompilerTargetChange?: (target: string) => void
 }
 
 function formatNumber(value: number) {
@@ -71,6 +77,9 @@ export const ToolsPanel = memo(function ToolsPanel({
   onSeparatorChange,
   onCopyFixRequest,
   isPimSource = false,
+  compilerTargets = [],
+  selectedCompilerTarget,
+  onCompilerTargetChange,
 }: ToolsPanelProps) {
   const [isAddingVariable, setIsAddingVariable] = useState(false)
   const [variableName, setVariableName] = useState("")
@@ -170,6 +179,40 @@ export const ToolsPanel = memo(function ToolsPanel({
           isCounting={isCounting}
           isTokenEstimate={isTokenEstimate}
         />
+
+        {isPimSource &&
+          compilerTargets.length > 0 &&
+          selectedCompilerTarget &&
+          onCompilerTargetChange && (
+            <>
+              <Separator />
+              <div className="space-y-2">
+                <Label htmlFor={`${idPrefix}-compiler-target`}>
+                  Compile target
+                </Label>
+                <Select
+                  value={selectedCompilerTarget}
+                  onValueChange={(value) =>
+                    value && onCompilerTargetChange(value)
+                  }
+                >
+                  <SelectTrigger
+                    id={`${idPrefix}-compiler-target`}
+                    className="w-full"
+                  >
+                    <SelectValue>{selectedCompilerTarget}</SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    {compilerTargets.map((target) => (
+                      <SelectItem key={target.id} value={target.id}>
+                        {target.id} · {target.format.toUpperCase()}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </>
+          )}
 
         <Separator />
 

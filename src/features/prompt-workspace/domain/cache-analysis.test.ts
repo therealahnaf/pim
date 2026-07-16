@@ -29,4 +29,22 @@ Address @name politely.
 
     expect(source.slice(prefix.endOffset)).toMatch(/^@name/)
   })
+
+  it("finds PIM variables while ignoring source-only comments", () => {
+    const source = `// {{hidden}}
+## Role
+Static text
+## Request
+Hello {{customer_name}}`
+    const parsed = parsePrompt(source, SEPARATOR_PRESETS.markdown)
+    const prefix = findCacheFriendlyPrefix(
+      source,
+      parsed,
+      BUILT_IN_SEGMENTS,
+      "//"
+    )
+
+    expect(source.slice(prefix.endOffset)).toMatch(/^\{\{customer_name\}\}/)
+    expect(prefix.endLine).toBe(5)
+  })
 })

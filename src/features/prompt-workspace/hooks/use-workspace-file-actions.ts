@@ -18,6 +18,7 @@ import {
 
 interface UseWorkspaceFileActionsOptions {
   workspace: PromptWorkspace
+  compiledContent?: string
   replaceWorkspace: (workspace: PromptWorkspace) => void
   importPlainContent: (content: string) => void
 }
@@ -41,48 +42,38 @@ async function copyText(value: string) {
 
 export function useWorkspaceFileActions({
   workspace,
+  compiledContent,
   replaceWorkspace,
   importPlainContent,
 }: UseWorkspaceFileActionsOptions) {
+  const outputContent =
+    compiledContent ?? compilePrompt(workspace.content, workspace.commentPrefix)
   const copyEscaped = useCallback(async () => {
     try {
-      await copyText(
-        serializeEscapedString(
-          compilePrompt(workspace.content, workspace.commentPrefix)
-        )
-      )
+      await copyText(serializeEscapedString(outputContent))
       toast.success("Escaped prompt copied.")
     } catch {
       toast.error("The prompt could not be copied.")
     }
-  }, [workspace.commentPrefix, workspace.content])
+  }, [outputContent])
 
   const copyFString = useCallback(async () => {
     try {
-      await copyText(
-        serializeFString(
-          compilePrompt(workspace.content, workspace.commentPrefix),
-          workspace.variables
-        )
-      )
+      await copyText(serializeFString(outputContent, workspace.variables))
       toast.success("Python f-string copied.")
     } catch {
       toast.error("The f-string could not be copied.")
     }
-  }, [workspace.commentPrefix, workspace.content, workspace.variables])
+  }, [outputContent, workspace.variables])
 
   const copyDocstring = useCallback(async () => {
     try {
-      await copyText(
-        serializeDocstring(
-          compilePrompt(workspace.content, workspace.commentPrefix)
-        )
-      )
+      await copyText(serializeDocstring(outputContent))
       toast.success("Python docstring copied.")
     } catch {
       toast.error("The docstring could not be copied.")
     }
-  }, [workspace.commentPrefix, workspace.content])
+  }, [outputContent])
 
   const saveMarkdown = useCallback(() => {
     const blob = new Blob([serializeWorkspaceMarkdown(workspace)], {
@@ -103,18 +94,14 @@ export function useWorkspaceFileActions({
     async (issues: PromptIssue[], providerLabel: string) => {
       try {
         await copyText(
-          serializeRepairRequest(
-            compilePrompt(workspace.content, workspace.commentPrefix),
-            providerLabel,
-            issues
-          )
+          serializeRepairRequest(outputContent, providerLabel, issues)
         )
         toast.success("Fix request copied.")
       } catch {
         toast.error("The fix request could not be copied.")
       }
     },
-    [workspace.commentPrefix, workspace.content]
+    [outputContent]
   )
 
   const importFile = useCallback(

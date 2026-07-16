@@ -16,6 +16,10 @@ version identifier.
 - PIM-aware local directory mounting with config diagnostics, active file aliases,
   config-backed variables, shortcuts, comment syntax, and canonical Markdown source.
 - PIM workbench identity and compact workspace/file status in the existing editor chrome.
+- Deterministic Markdown, XML, and plain compilation with nested boundaries, source-only
+  comments, variable validation/rendering, target-aware token counts, and unified issues.
+- PIM variable completions: `@` and `{{` suggestions insert portable
+  `{{variable_name}}` references.
 
 ## [0.1.0] - Unreleased
 

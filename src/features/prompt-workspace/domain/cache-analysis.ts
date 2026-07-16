@@ -9,7 +9,8 @@ export interface CacheFriendlyPrefix {
 export function findCacheFriendlyPrefix(
   content: string,
   parsed: ParseResult,
-  segmentLibrary: SegmentDefinition[]
+  segmentLibrary: SegmentDefinition[],
+  commentPrefix = "//"
 ): CacheFriendlyPrefix {
   const requestSpecificNames = new Set(
     segmentLibrary
@@ -19,9 +20,22 @@ export function findCacheFriendlyPrefix(
   const firstRequestSegment = parsed.segments.find((segment) =>
     requestSpecificNames.has(segment.name.replace(/_\d+$/, ""))
   )
-  const firstVariableOffset = content.search(/@[A-Za-z_][A-Za-z0-9_]*/)
+  const firstVariableOffset = Array.from(
+    content.matchAll(
+      /@[A-Za-z_][A-Za-z0-9_]*|\{\{\s*[A-Za-z_][A-Za-z0-9_]*\s*\}\}/g
+    )
+  ).find((match) => {
+    const offset = match.index ?? 0
+    const lineStart = content.lastIndexOf("\n", offset - 1) + 1
+    const lineEnd = content.indexOf("\n", offset)
+    const line = content.slice(
+      lineStart,
+      lineEnd === -1 ? content.length : lineEnd
+    )
+    return !line.trimStart().startsWith(commentPrefix)
+  })?.index
   const candidates = [
-    firstVariableOffset >= 0 ? firstVariableOffset : content.length,
+    firstVariableOffset !== undefined ? firstVariableOffset : content.length,
     firstRequestSegment?.fullRange.startOffset ?? content.length,
   ]
   const endOffset = Math.min(...candidates)
