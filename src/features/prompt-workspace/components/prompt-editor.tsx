@@ -8,7 +8,7 @@ import {
   useRef,
   useState,
 } from "react"
-import Editor, { type OnMount } from "@monaco-editor/react"
+import Editor, { type OnChange, type OnMount } from "@monaco-editor/react"
 import { useDroppable } from "@dnd-kit/core"
 import type { editor } from "monaco-editor"
 import { useTheme } from "next-themes"
@@ -22,6 +22,7 @@ import type {
   PromptVariable,
   SegmentDefinition,
   SeparatorDefinition,
+  TextRange,
 } from "../domain/types"
 import {
   configurePromptLanguage,
@@ -30,9 +31,25 @@ import {
   updatePromptMarkers,
 } from "../monaco/register-prompt-language"
 import { PROMPT_EDITOR_THEME_NAMES } from "../monaco/setup-monaco"
+import { useVimMode, useVimModePreference } from "../hooks/use-vim-mode"
 import { SegmentMoveHandle } from "./segment-move-handle"
+import { VimModeBar } from "./vim-mode-bar"
 
 type Monaco = typeof import("monaco-editor/esm/vs/editor/editor.api.js")
+
+function changeTouchesRange(
+  change: editor.IModelContentChangedEvent["changes"][number],
+  range: TextRange
+) {
+  const changeEnd = change.rangeOffset + change.rangeLength
+  if (change.rangeLength === 0) {
+    return (
+      change.rangeOffset >= range.startOffset &&
+      change.rangeOffset <= range.endOffset
+    )
+  }
+  return change.rangeOffset < range.endOffset && changeEnd > range.startOffset
+}
 
 export interface PromptEditorHandle {
   setDropClientY: (clientY: number) => number
@@ -77,6 +94,8 @@ function PromptEditorComponent(
 ) {
   const [editorInstance, setEditorInstance] =
     useState<editor.IStandaloneCodeEditor | null>(null)
+  const vimStatusRef = useRef<HTMLDivElement>(null)
+  const [isVimEnabled, setIsVimEnabled] = useVimModePreference()
   const { resolvedTheme } = useTheme()
   const [monacoInstance, setMonacoInstance] = useState<Monaco | null>(null)
   const [dropLine, setDropLine] = useState<number | null>(null)
@@ -85,7 +104,14 @@ function PromptEditorComponent(
     (value) => value + 1,
     0
   )
+  const vimStatus = useVimMode(
+    editorInstance,
+    isVimEnabled,
+    vimStatusRef,
+    lockedEditRevision
+  )
   const lockedEditRevertingRef = useRef(false)
+  const lockedEditPendingRef = useRef(false)
   const { setNodeRef, isOver } = useDroppable({ id: "prompt-editor-drop" })
 
   const handleMount = useCallback<OnMount>((mountedEditor, mountedMonaco) => {
@@ -169,44 +195,6 @@ function PromptEditorComponent(
       if (triggerTimer !== null) window.clearTimeout(triggerTimer)
     }
   }, [editorInstance, separator])
-
-  useEffect(() => {
-    if (!editorInstance || lockedSegmentNames.length === 0) return
-    const subscription = editorInstance.onDidChangeModelContent((event) => {
-      if (lockedEditRevertingRef.current) {
-        lockedEditRevertingRef.current = false
-        return
-      }
-      const lockedRanges = parsed.segments
-        .filter((segment) => lockedSegmentNames.includes(segment.name))
-        .map((segment) => segment.fullRange)
-      const touchesLockedSegment = event.changes.some((change) =>
-        lockedRanges.some((range) => {
-          const changeEnd = change.rangeOffset + change.rangeLength
-          if (change.rangeLength === 0) {
-            return (
-              change.rangeOffset >= range.startOffset &&
-              change.rangeOffset <= range.endOffset
-            )
-          }
-          return (
-            change.rangeOffset < range.endOffset &&
-            changeEnd > range.startOffset
-          )
-        })
-      )
-      if (!touchesLockedSegment) return
-
-      window.setTimeout(() => {
-        lockedEditRevertingRef.current = true
-        editorInstance.trigger("prompt-workspace", "undo", null)
-        markLockedEdit()
-        onLockedEdit()
-      }, 0)
-    })
-
-    return () => subscription.dispose()
-  }, [editorInstance, lockedSegmentNames, onLockedEdit, parsed.segments])
 
   useEffect(() => {
     if (!editorInstance) return
@@ -408,87 +396,132 @@ function PromptEditorComponent(
     }
   }
 
-  const handleChange = useCallback(
-    (value: string | undefined) => onChange(value ?? ""),
-    [onChange]
+  const handleChange = useCallback<OnChange>(
+    (value, event) => {
+      if (lockedEditRevertingRef.current) {
+        lockedEditRevertingRef.current = false
+        lockedEditPendingRef.current = false
+        onChange(value ?? "")
+        return
+      }
+
+      const lockedRanges = parsed.segments
+        .filter((segment) => lockedSegmentNames.includes(segment.name))
+        .map((segment) => segment.fullRange)
+      const touchesLockedSegment = event.changes.some((change) =>
+        lockedRanges.some((range) => changeTouchesRange(change, range))
+      )
+      if (!touchesLockedSegment) {
+        if (!lockedEditPendingRef.current) onChange(value ?? "")
+        return
+      }
+
+      lockedEditPendingRef.current = true
+      window.queueMicrotask(() => {
+        if (!editorInstance) {
+          lockedEditPendingRef.current = false
+          return
+        }
+        lockedEditRevertingRef.current = true
+        editorInstance.trigger("prompt-workspace", "undo", null)
+        markLockedEdit()
+        onLockedEdit()
+      })
+    },
+    [
+      editorInstance,
+      lockedSegmentNames,
+      onChange,
+      onLockedEdit,
+      parsed.segments,
+    ]
   )
 
   return (
     <div
       ref={setNodeRef}
       className={cn(
-        "relative h-full min-h-0 overflow-hidden bg-background transition-shadow",
+        "relative flex h-full min-h-0 flex-col overflow-hidden bg-background transition-shadow",
         isOver && "ring-2 ring-primary/30 ring-inset"
       )}
       data-testid="prompt-editor-drop"
     >
-      <Editor
-        defaultValue={content}
-        language={PROMPT_LANGUAGE_ID}
-        theme={
-          resolvedTheme === "light"
-            ? PROMPT_EDITOR_THEME_NAMES.light
-            : PROMPT_EDITOR_THEME_NAMES.dark
-        }
-        onChange={handleChange}
-        onMount={handleMount}
-        loading={
-          <div className="p-4 text-sm text-muted-foreground">
-            Loading editor…
-          </div>
-        }
-        options={{
-          automaticLayout: true,
-          minimap: { enabled: false },
-          glyphMargin: true,
-          folding: true,
-          foldingStrategy: "auto",
-          showFoldingControls: "always",
-          suggestOnTriggerCharacters: true,
-          wordBasedSuggestions: "off",
-          lineNumbersMinChars: 3,
-          lineDecorationsWidth: 18,
-          padding: { top: 12, bottom: 18 },
-          fontSize: 14,
-          lineHeight: 24,
-          scrollBeyondLastLine: false,
-          renderLineHighlight: "line",
-          wordWrap: "on",
-          tabSize: 2,
-          accessibilitySupport: "auto",
-          fixedOverflowWidgets: true,
-          readOnly: false,
-          domReadOnly: false,
-          contextmenu: true,
-        }}
+      <div className="relative min-h-0 flex-1">
+        <Editor
+          defaultValue={content}
+          language={PROMPT_LANGUAGE_ID}
+          theme={
+            resolvedTheme === "light"
+              ? PROMPT_EDITOR_THEME_NAMES.light
+              : PROMPT_EDITOR_THEME_NAMES.dark
+          }
+          onChange={handleChange}
+          onMount={handleMount}
+          loading={
+            <div className="p-4 text-sm text-muted-foreground">
+              Loading editor…
+            </div>
+          }
+          options={{
+            automaticLayout: true,
+            minimap: { enabled: false },
+            glyphMargin: true,
+            folding: true,
+            foldingStrategy: "auto",
+            showFoldingControls: "always",
+            suggestOnTriggerCharacters: true,
+            wordBasedSuggestions: "off",
+            lineNumbersMinChars: 3,
+            lineDecorationsWidth: 18,
+            padding: { top: 12, bottom: 18 },
+            fontSize: 14,
+            lineHeight: 24,
+            scrollBeyondLastLine: false,
+            renderLineHighlight: "line",
+            wordWrap: "on",
+            tabSize: 2,
+            accessibilitySupport: "auto",
+            fixedOverflowWidgets: true,
+            readOnly: false,
+            domReadOnly: false,
+            contextmenu: true,
+          }}
+        />
+
+        {handlePositions.map((position) => (
+          <SegmentMoveHandle
+            key={position.key}
+            segmentKey={position.key}
+            name={position.name}
+            top={position.top + 2}
+            tokenCount={segmentTokenCounts[position.key] ?? 0}
+            isEstimate={tokenCountsAreEstimates}
+            isLocked={lockedSegmentNames.includes(position.name)}
+            onToggleLock={onToggleSegmentLock}
+          />
+        ))}
+
+        {cachePrefix.endOffset > 0 && (
+          <span className="sr-only" aria-label="Cache-friendly boundary">
+            Cache-friendly prefix ends at line {cachePrefix.endLine}
+          </span>
+        )}
+
+        {dropLineTop !== null && (
+          <div
+            className="pointer-events-none absolute right-0 left-14 z-30 h-0.5 bg-primary"
+            style={{ top: dropLineTop }}
+            aria-hidden="true"
+          />
+        )}
+      </div>
+
+      <VimModeBar
+        isEnabled={isVimEnabled}
+        status={vimStatus}
+        statusRef={vimStatusRef}
+        onToggle={() => setIsVimEnabled((enabled) => !enabled)}
       />
-
-      {handlePositions.map((position) => (
-        <SegmentMoveHandle
-          key={position.key}
-          segmentKey={position.key}
-          name={position.name}
-          top={position.top + 2}
-          tokenCount={segmentTokenCounts[position.key] ?? 0}
-          isEstimate={tokenCountsAreEstimates}
-          isLocked={lockedSegmentNames.includes(position.name)}
-          onToggleLock={onToggleSegmentLock}
-        />
-      ))}
-
-      {cachePrefix.endOffset > 0 && (
-        <span className="sr-only" aria-label="Cache-friendly boundary">
-          Cache-friendly prefix ends at line {cachePrefix.endLine}
-        </span>
-      )}
-
-      {dropLineTop !== null && (
-        <div
-          className="pointer-events-none absolute right-0 left-14 z-30 h-0.5 bg-primary"
-          style={{ top: dropLineTop }}
-          aria-hidden="true"
-        />
-      )}
     </div>
   )
 }
