@@ -11,6 +11,8 @@ version identifier.
 - PIM project identity and open prompt workspace positioning.
 - Draft `pim/v0.1` specification, JSON Schema, and customer-support example.
 - Open-source contribution, governance, conduct, security, and CI foundations.
+- Typed PIM YAML parsing, portable defaults, diagnostics, deterministic serialization,
+  safe mapping resolution, and example-backed tests.
 
 ## [0.1.0] - Unreleased
 
