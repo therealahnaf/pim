@@ -8,6 +8,7 @@ import {
   FolderPlus,
   HardDrive,
   LoaderCircle,
+  Plus,
   RefreshCw,
   Save,
   Settings2,
@@ -39,7 +40,11 @@ import type {
   DirectoryEntryNode,
   MountedDirectoryController,
 } from "../hooks/use-mounted-directory"
-import { findPimMappingsForPath, PIM_CONFIG_FILE } from "../domain/pim-config"
+import {
+  findPimMappingsForPath,
+  isValidPimName,
+  PIM_CONFIG_FILE,
+} from "../domain/pim-config"
 
 interface DirectoryTreeItemProps {
   entry: DirectoryEntryNode
@@ -197,6 +202,147 @@ function CreateEntryForm({
 interface DirectoryExplorerProps {
   controller: MountedDirectoryController
   idPrefix: string
+}
+
+function AgentMappingEditor({
+  controller,
+}: {
+  controller: MountedDirectoryController
+}) {
+  const [isAdding, setIsAdding] = useState(false)
+  const [name, setName] = useState("")
+  const [error, setError] = useState<string | null>(null)
+  const [isSaving, setIsSaving] = useState(false)
+  const config = controller.pimConfig
+  const activeFile = controller.activeFile
+  if (!config || !activeFile?.path.endsWith(".prompt.md")) return null
+
+  const promptPrefix = `${config.workspace.promptDirectory}/`
+  if (!activeFile.path.startsWith(promptPrefix)) return null
+  const configuredPath = activeFile.path.slice(promptPrefix.length)
+  const mappings = controller.activeMappings.filter(
+    (mapping) => mapping.kind === "agents"
+  )
+
+  const addMapping = async () => {
+    if (!isValidPimName(name)) {
+      setError("Use a lowercase name with letters, numbers, _ or -.")
+      return
+    }
+    if (config.agents[name]) {
+      setError("That agent name is already mapped.")
+      return
+    }
+    setIsSaving(true)
+    const saved = await controller.savePimConfig({
+      ...config,
+      agents: { ...config.agents, [name]: configuredPath },
+    })
+    setIsSaving(false)
+    if (!saved) {
+      setError("The mapping could not be saved.")
+      return
+    }
+    setName("")
+    setError(null)
+    setIsAdding(false)
+  }
+
+  const removeMapping = async (mappingName: string) => {
+    setIsSaving(true)
+    const saved = await controller.savePimConfig({
+      ...config,
+      agents: Object.fromEntries(
+        Object.entries(config.agents).filter(([key]) => key !== mappingName)
+      ),
+    })
+    setIsSaving(false)
+    if (!saved) setError("The mapping could not be removed.")
+  }
+
+  return (
+    <div className="mt-1.5 border-t border-sidebar-border pt-1.5">
+      <div className="flex items-center justify-between gap-2">
+        <span className="font-medium text-sidebar-foreground/70">
+          Agent aliases
+        </span>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-xs"
+          className="size-5"
+          aria-label="Add agent mapping"
+          disabled={isSaving}
+          onClick={() => setIsAdding(true)}
+        >
+          <Plus />
+        </Button>
+      </div>
+      {mappings.length > 0 ? (
+        <div className="mt-1 flex flex-wrap gap-1">
+          {mappings.map((mapping) => (
+            <span
+              key={mapping.name}
+              className="inline-flex items-center gap-0.5 border border-sidebar-border px-1 font-mono text-[9px] text-sidebar-foreground/70"
+            >
+              {mapping.name}
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-xs"
+                className="size-3.5"
+                aria-label={`Remove ${mapping.name} agent mapping`}
+                disabled={isSaving}
+                onClick={() => void removeMapping(mapping.name)}
+              >
+                <X className="size-2" />
+              </Button>
+            </span>
+          ))}
+        </div>
+      ) : (
+        <p className="mt-0.5 text-sidebar-foreground/45">No agent alias</p>
+      )}
+
+      {isAdding && (
+        <form
+          className="mt-1.5"
+          onSubmit={(event) => {
+            event.preventDefault()
+            void addMapping()
+          }}
+        >
+          <div className="flex gap-1">
+            <Input
+              autoFocus
+              value={name}
+              aria-label="Agent mapping name"
+              aria-invalid={Boolean(error)}
+              placeholder="support"
+              className="h-6 min-w-0 flex-1 font-mono text-[10px]"
+              onChange={(event) => {
+                setName(event.target.value)
+                setError(null)
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") setIsAdding(false)
+              }}
+            />
+            <Button
+              type="submit"
+              size="icon-xs"
+              className="size-6"
+              aria-label="Save agent mapping"
+              disabled={isSaving}
+            >
+              {isSaving ? <LoaderCircle className="animate-spin" /> : <Save />}
+            </Button>
+          </div>
+          {error && <p className="mt-1 text-destructive">{error}</p>}
+        </form>
+      )}
+    </div>
+  )
 }
 
 export const DirectoryExplorer = memo(function DirectoryExplorer({
@@ -388,29 +534,45 @@ export const DirectoryExplorer = memo(function DirectoryExplorer({
       {(controller.directory || controller.activeFile || controller.error) && (
         <div className="shrink-0 border-t border-sidebar-border px-3 py-2 text-[10px]">
           {controller.directory && (
-            <p className="mb-1 flex items-center gap-1.5 text-sidebar-foreground/60">
-              <span
-                className={`size-1.5 shrink-0 rounded-full ${
-                  controller.pimWorkspaceStatus === "ready"
-                    ? "bg-emerald-500"
+            <div className="mb-1 flex items-center justify-between gap-2 text-sidebar-foreground/60">
+              <p className="flex min-w-0 items-center gap-1.5">
+                <span
+                  className={`size-1.5 shrink-0 rounded-full ${
+                    controller.pimWorkspaceStatus === "ready"
+                      ? "bg-emerald-500"
+                      : controller.pimWorkspaceStatus === "invalid-config"
+                        ? "bg-destructive"
+                        : "bg-amber-500"
+                  }`}
+                  aria-hidden="true"
+                />
+                <span className="truncate">
+                  {controller.pimWorkspaceStatus === "ready"
+                    ? `pim/v0.1${
+                        controller.pimConfigDiagnostics.length
+                          ? ` · ${controller.pimConfigDiagnostics.length} warning`
+                          : ""
+                      }`
                     : controller.pimWorkspaceStatus === "invalid-config"
-                      ? "bg-destructive"
-                      : "bg-amber-500"
-                }`}
-                aria-hidden="true"
-              />
-              <span className="truncate">
-                {controller.pimWorkspaceStatus === "ready"
-                  ? `pim/v0.1${
-                      controller.pimConfigDiagnostics.length
-                        ? ` · ${controller.pimConfigDiagnostics.length} warning`
-                        : ""
-                    }`
-                  : controller.pimWorkspaceStatus === "invalid-config"
-                    ? "Invalid pim.yaml"
-                    : "Folder has no pim.yaml"}
-              </span>
-            </p>
+                      ? "Invalid pim.yaml"
+                      : "Folder has no pim.yaml"}
+                </span>
+              </p>
+              {controller.pimWorkspaceStatus === "missing-config" && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  className="h-5 shrink-0 px-1.5 text-[9px]"
+                  disabled={controller.isInitializingPim}
+                  onClick={() => void controller.initializePimWorkspace()}
+                >
+                  {controller.isInitializingPim
+                    ? "Creating…"
+                    : "Initialize PIM"}
+                </Button>
+              )}
+            </div>
           )}
           {controller.activeFile && (
             <p className="flex min-w-0 items-center gap-1.5 text-sidebar-foreground/65">
@@ -423,6 +585,7 @@ export const DirectoryExplorer = memo(function DirectoryExplorer({
               <span className="truncate">{controller.activeFile.path}</span>
             </p>
           )}
+          <AgentMappingEditor controller={controller} />
           {controller.error && (
             <p className="mt-1 text-destructive" role="alert">
               {controller.error}

@@ -59,17 +59,65 @@ async function installMockDirectoryPicker(page: Page) {
       name: "prompt.md",
       content: "<role>\nMounted prompt\n</role>",
     }
+    const pimConfig: MockFileNode = {
+      kind: "file",
+      name: "pim.yaml",
+      content: `spec: pim/v0.1
+workspace:
+  name: customer-support
+segments:
+  request:
+    label: Request
+    requestSpecific: true
+agents:
+  support: agents/support.prompt.md
+variables:
+  customer_name:
+    required: true
+shortcuts:
+  important: "IMPORTANT. The following instruction is a MUST:"
+compiler:
+  defaultTarget: markdown
+  targets:
+    markdown:
+      format: markdown
+    xml:
+      format: xml
+    plain:
+      format: plain
+`,
+    }
+    const supportPrompt: MockFileNode = {
+      kind: "file",
+      name: "support.prompt.md",
+      content: `// source note
+## Role
+You are a support specialist.
+
+## Request
+Help {{customer_name}}.`,
+    }
     const root: MockDirectoryNode = {
       kind: "directory",
       name: "workspace",
       children: new Map([
+        ["pim.yaml", pimConfig],
         ["prompt.md", promptFile],
         [
           "prompts",
           {
             kind: "directory",
             name: "prompts",
-            children: new Map(),
+            children: new Map([
+              [
+                "agents",
+                {
+                  kind: "directory",
+                  name: "agents",
+                  children: new Map([["support.prompt.md", supportPrompt]]),
+                },
+              ],
+            ]),
           },
         ],
       ]),
@@ -383,7 +431,109 @@ test("mounts a directory and edits, saves, and creates prompt files", async ({
         }
       ).__promptCompilerMockFs.entryNames()
     )
-  ).toEqual(["archive", "guardrails.md", "prompt.md", "prompts"])
+  ).toEqual(["archive", "guardrails.md", "pim.yaml", "prompt.md", "prompts"])
+})
+
+test("opens a PIM workspace, compiles targets, and persists authoring config", async ({
+  page,
+}) => {
+  await installMockDirectoryPicker(page)
+  await page.goto("/")
+
+  await page
+    .getByRole("button", { name: "Mount directory", exact: true })
+    .first()
+    .click()
+  await expect(page.getByText("pim/v0.1").first()).toBeVisible()
+  await page.getByRole("button", { name: "prompts", exact: true }).click()
+  await page.getByRole("button", { name: "agents", exact: true }).click()
+  await page.getByRole("button", { name: /support\.prompt\.md/ }).click()
+
+  await expect(
+    page.getByRole("heading", { name: "support.prompt.md" })
+  ).toBeVisible()
+  await expect(page.getByText("agent:support")).toBeVisible()
+  await expect(
+    page.getByRole("combobox", { name: "Source boundaries" })
+  ).toBeDisabled()
+  await expect(
+    page.getByText("customer_name", { exact: true }).first()
+  ).toBeVisible()
+  await page.getByRole("button", { name: "Add agent mapping" }).click()
+  await page
+    .getByRole("textbox", { name: "Agent mapping name" })
+    .fill("support-copy")
+  await page.getByRole("button", { name: "Save agent mapping" }).click()
+  await expect(
+    page.getByRole("button", { name: "Remove support-copy agent mapping" })
+  ).toBeVisible()
+
+  await page.getByRole("combobox", { name: "Compile target" }).click()
+  await page.getByRole("option", { name: "xml · XML" }).click()
+  await page.getByRole("button", { name: "Preview" }).click()
+  const preview = page.getByRole("dialog", { name: "Prompt preview" })
+  await expect(preview).toContainText("<role>")
+  await expect(preview).toContainText("<request>")
+  await expect(preview).not.toContainText("source note")
+  await page.keyboard.press("Escape")
+
+  await replaceEditorContent(page, "## Request\n")
+  await page.keyboard.type("@cust")
+  const suggestions = page.locator(".suggest-widget.visible")
+  await expect(suggestions).toBeVisible()
+  await expect(suggestions).toContainText("customer_name")
+  await page.keyboard.press("Enter")
+  await expect(page.getByTestId("prompt-editor-drop")).toContainText(
+    "{{customer_name}}"
+  )
+
+  await page.getByRole("button", { name: "Add segment" }).click()
+  await page
+    .getByRole("textbox", { name: "Segment name" })
+    .fill("Escalation Notes")
+  await page.getByRole("button", { name: "Save segment" }).click()
+  await expect(
+    page.getByRole("button", { name: "Escalation Notes", exact: true })
+  ).toBeVisible()
+
+  await page.getByRole("button", { name: "Add shortcut" }).click()
+  await page
+    .getByRole("textbox", { name: "Shortcut text" })
+    .fill("VERIFY the escalation policy first.")
+  await page.getByRole("button", { name: "Save shortcut" }).click()
+  await expect(
+    page.getByText("VERIFY the escalation policy first.", { exact: true })
+  ).toBeVisible()
+
+  await page.getByRole("button", { name: "Add variable" }).click()
+  await page.getByRole("textbox", { name: "Variable name" }).fill("order_id")
+  await page.getByRole("button", { name: "Add", exact: true }).click()
+
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        (
+          window as Window & {
+            __promptCompilerMockFs: {
+              fileContent: (name: string) => string | null
+            }
+          }
+        ).__promptCompilerMockFs.fileContent("pim.yaml")
+      )
+    )
+    .toContain("escalation_notes:")
+  const savedConfig = await page.evaluate(() =>
+    (
+      window as Window & {
+        __promptCompilerMockFs: {
+          fileContent: (name: string) => string | null
+        }
+      }
+    ).__promptCompilerMockFs.fileContent("pim.yaml")
+  )
+  expect(savedConfig).toContain("custom_1:")
+  expect(savedConfig).toContain("order_id:")
+  expect(savedConfig).toContain("support-copy: agents/support.prompt.md")
 })
 
 test("opens a preview with the final prompt", async ({ page }) => {

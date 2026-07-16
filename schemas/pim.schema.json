@@ -21,6 +21,15 @@
     "prompts": {
       "$ref": "#/$defs/mappings"
     },
+    "segments": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/name"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/segment"
+      }
+    },
     "variables": {
       "type": "object",
       "propertyNames": {
@@ -134,7 +143,26 @@
           "default": false
         },
         "default": {
-          "type": ["string", "number", "boolean", "null"]
+          "anyOf": [
+            { "type": "string" },
+            { "type": "number" },
+            { "type": "boolean" },
+            { "type": "null" }
+          ]
+        }
+      }
+    },
+    "segment": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "requestSpecific": {
+          "type": "boolean",
+          "default": false
         }
       }
     },

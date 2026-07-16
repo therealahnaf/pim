@@ -51,6 +51,11 @@ workspace:
 agents:
   support: agents/support.prompt.md
 
+segments:
+  request:
+    label: Request
+    requestSpecific: true
+
 variables:
   customer_name:
     description: Name of the current customer

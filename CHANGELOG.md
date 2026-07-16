@@ -20,6 +20,11 @@ version identifier.
   comments, variable validation/rendering, target-aware token counts, and unified issues.
 - PIM variable completions: `@` and `{{` suggestions insert portable
   `{{variable_name}}` references.
+- Workspace-wide segment suggestions and config-backed create/remove actions for custom
+  segments, shortcuts, and variables, persisted directly to `pim.yaml`.
+- JSON Schema conformance tests against the committed example.
+- One-click initialization for mounted folders and editable agent-name-to-prompt-file
+  aliases in the local workspace explorer.
 
 ## [0.1.0] - Unreleased
 

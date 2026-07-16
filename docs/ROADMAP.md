@@ -20,6 +20,9 @@ schema artifact, and run the existing workbench.
 - Model workspace variables, shortcuts, source preferences, and compiler targets.
 - Add valid and invalid conformance fixtures.
 
+Status: implemented in the workbench domain, including schema-backed examples and direct
+`pim.yaml` persistence for authoring registries and agent aliases.
+
 Manual proof: import the example directory and see its name, mappings, variables,
 shortcuts, and active prompt represented without data loss.
 
@@ -29,6 +32,10 @@ shortcuts, and active prompt represented without data loss.
 - Add file switching with unsaved-change protection and mapping visibility.
 - Keep legacy single-file Markdown import as a compatibility path.
 - Compile Markdown source to Markdown, XML, and plain targets.
+
+Status: active. Local mounting, file switching/saving, deterministic targets, workspace
+initialization, and mapping visibility are implemented; compatibility migration and final
+release hardening remain.
 
 Manual proof: mount the example, edit two prompt files, switch between them safely, inspect
 the mapping for each, save, reopen, and compile deterministic output.

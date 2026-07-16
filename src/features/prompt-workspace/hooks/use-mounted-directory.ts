@@ -2,8 +2,10 @@ import { useCallback, useMemo, useRef, useState } from "react"
 
 import {
   findPimMappingsForPath,
+  createDefaultPimConfig,
   parsePimConfig,
   PIM_CONFIG_FILE,
+  serializePimConfig,
   type PimConfig,
   type PimConfigDiagnostic,
 } from "../domain/pim-config"
@@ -75,6 +77,16 @@ export function validateEntryName(value: string) {
     return "Names cannot contain file-system control characters."
   }
   return null
+}
+
+function toPimWorkspaceName(value: string) {
+  const normalized = value
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, "-")
+    .replace(/^[-_]+|[-_]+$/g, "")
+  if (!normalized) return "workspace"
+  return /^[a-z]/.test(normalized) ? normalized : `workspace_${normalized}`
 }
 
 export function sortDirectoryEntries(entries: DirectoryEntryNode[]) {
@@ -159,6 +171,7 @@ async function inspectPimWorkspace(entries: DirectoryEntryNode[]) {
     return {
       status: "missing-config" as const,
       config: null,
+      configHandle: null,
       diagnostics: [] as PimConfigDiagnostic[],
     }
   }
@@ -169,11 +182,13 @@ async function inspectPimWorkspace(entries: DirectoryEntryNode[]) {
     ? {
         status: "ready" as const,
         config: parsed.config,
+        configHandle: configEntry.handle,
         diagnostics: parsed.diagnostics,
       }
     : {
         status: "invalid-config" as const,
         config: null,
+        configHandle: configEntry.handle,
         diagnostics: parsed.diagnostics,
       }
 }
@@ -188,8 +203,12 @@ export function useMountedDirectory(
   const [loadingPaths, setLoadingPaths] = useState<Set<string>>(new Set())
   const [isMounting, setIsMounting] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
+  const [isSavingPimConfig, setIsSavingPimConfig] = useState(false)
+  const [isInitializingPim, setIsInitializingPim] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [pimConfig, setPimConfig] = useState<PimConfig | null>(null)
+  const [pimConfigHandle, setPimConfigHandle] =
+    useState<FileSystemFileHandle | null>(null)
   const [pimConfigDiagnostics, setPimConfigDiagnostics] = useState<
     PimConfigDiagnostic[]
   >([])
@@ -216,10 +235,43 @@ export function useMountedDirectory(
       const inspection = await inspectPimWorkspace(entries)
       setPimWorkspaceStatus(inspection.status)
       setPimConfig(inspection.config)
+      setPimConfigHandle(inspection.configHandle)
       setPimConfigDiagnostics(inspection.diagnostics)
       return inspection
     },
     []
+  )
+
+  const savePimConfig = useCallback(
+    async (nextConfig: PimConfig) => {
+      if (!pimConfigHandle) {
+        setError("Mount a valid PIM workspace before updating pim.yaml.")
+        return false
+      }
+      const source = serializePimConfig(nextConfig)
+      const validation = parsePimConfig(source)
+      if (!validation.ok) {
+        setPimConfigDiagnostics(validation.diagnostics)
+        setError("The PIM configuration update is invalid.")
+        return false
+      }
+
+      setIsSavingPimConfig(true)
+      setError(null)
+      try {
+        await writeFile(pimConfigHandle, source)
+        setPimConfig(validation.config)
+        setPimConfigDiagnostics(validation.diagnostics)
+        setPimWorkspaceStatus("ready")
+        return true
+      } catch (nextError) {
+        setError(errorMessage(nextError))
+        return false
+      } finally {
+        setIsSavingPimConfig(false)
+      }
+    },
+    [pimConfigHandle]
   )
 
   const refreshDirectory = useCallback(
@@ -257,6 +309,39 @@ export function useMountedDirectory(
     },
     [setPathLoading, updatePimWorkspaceState]
   )
+
+  const initializePimWorkspace = useCallback(async () => {
+    if (!directory) return false
+    if (pimWorkspaceStatus !== "missing-config") {
+      setError("This directory already contains a PIM configuration.")
+      return false
+    }
+
+    setIsInitializingPim(true)
+    setError(null)
+    try {
+      const config = createDefaultPimConfig(toPimWorkspaceName(directory.name))
+      const configHandle = await directory.handle.getFileHandle(
+        PIM_CONFIG_FILE,
+        { create: true }
+      )
+      await writeFile(configHandle, serializePimConfig(config))
+      const promptDirectoryHandle = await directory.handle.getDirectoryHandle(
+        config.workspace.promptDirectory,
+        { create: true }
+      )
+      directoryHandles.current.set(
+        config.workspace.promptDirectory,
+        promptDirectoryHandle
+      )
+      return refreshDirectory("")
+    } catch (nextError) {
+      setError(errorMessage(nextError))
+      return false
+    } finally {
+      setIsInitializingPim(false)
+    }
+  }, [directory, pimWorkspaceStatus, refreshDirectory])
 
   const saveActiveFile = useCallback(async () => {
     if (!activeFile || !isDirty) return true
@@ -414,6 +499,8 @@ export function useMountedDirectory(
       isSupported,
       isMounting,
       isSaving,
+      isSavingPimConfig,
+      isInitializingPim,
       isDirty,
       error,
       pimConfig,
@@ -428,6 +515,8 @@ export function useMountedDirectory(
       createFile: (name: string) => createEntry("file", name),
       createDirectory: (name: string) => createEntry("directory", name),
       saveActiveFile,
+      savePimConfig,
+      initializePimWorkspace,
       clearError,
     }),
     [
@@ -439,6 +528,8 @@ export function useMountedDirectory(
       isDirty,
       isMounting,
       isSaving,
+      isSavingPimConfig,
+      isInitializingPim,
       isSupported,
       loadingPaths,
       mountDirectory,
@@ -449,6 +540,8 @@ export function useMountedDirectory(
       activeMappings,
       refreshDirectory,
       saveActiveFile,
+      savePimConfig,
+      initializePimWorkspace,
       selectedDirectoryPath,
       clearError,
     ]

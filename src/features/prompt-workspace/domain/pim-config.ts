@@ -34,6 +34,11 @@ const variableSchema = z.object({
   default: scalarSchema.optional(),
 })
 
+const segmentSchema = z.object({
+  label: z.string().trim().min(1).optional(),
+  requestSpecific: z.boolean().default(false),
+})
+
 const compilerTargetSchema = z.discriminatedUnion("format", [
   z.object({
     format: z.literal("markdown"),
@@ -67,6 +72,9 @@ const configSchema = z.object({
   prompts: z
     .record(z.string().regex(PIM_NAME_PATTERN), promptPathSchema)
     .prefault({}),
+  segments: z
+    .record(z.string().regex(PIM_NAME_PATTERN), segmentSchema)
+    .default({}),
   variables: z.record(z.string(), variableSchema).default({}),
   shortcuts: z
     .record(z.string().regex(PIM_NAME_PATTERN), z.string().trim().min(1))
@@ -138,6 +146,7 @@ const ALLOWED_KEYS = {
     "source",
     "agents",
     "prompts",
+    "segments",
     "variables",
     "shortcuts",
     "compiler",
@@ -156,6 +165,7 @@ const ALLOWED_KEYS = {
     "commentPrefix",
   ]),
   variable: new Set(["description", "required", "requestSpecific", "default"]),
+  segment: new Set(["label", "requestSpecific"]),
   compiler: new Set(["defaultTarget", "targets"]),
   target: new Set(["format", "headingLevel"]),
   policies: new Set([
@@ -229,6 +239,18 @@ function collectUnknownFieldDiagnostics(value: unknown) {
     }
   }
 
+  if (isRecord(value.segments)) {
+    for (const [name, segment] of Object.entries(value.segments)) {
+      diagnostics.push(
+        ...unknownKeyDiagnostics(
+          segment,
+          ALLOWED_KEYS.segment,
+          `$.segments.${name}`
+        )
+      )
+    }
+  }
+
   if (isRecord(value.compiler) && isRecord(value.compiler.targets)) {
     for (const [name, target] of Object.entries(value.compiler.targets)) {
       diagnostics.push(
@@ -293,6 +315,10 @@ export function isSafeRelativePimPath(path: string) {
   if (/^[A-Za-z]:/.test(path) || path.includes("\0")) return false
   const parts = path.split("/")
   return parts.every((part) => part !== "" && part !== "." && part !== "..")
+}
+
+export function isValidPimName(name: string) {
+  return PIM_NAME_PATTERN.test(name)
 }
 
 export function parsePimConfig(source: string): ParsePimConfigResult {

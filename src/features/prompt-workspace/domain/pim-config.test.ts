@@ -20,6 +20,10 @@ describe("parsePimConfig", () => {
     expect(result.config.workspace.name).toBe("customer-support")
     expect(result.config.source.segmentSyntax).toBe("markdown-headings")
     expect(result.config.agents.support).toBe("agents/support.prompt.md")
+    expect(result.config.segments.request).toMatchObject({
+      label: "Request",
+      requestSpecific: true,
+    })
     expect(result.config.variables.customer_message).toMatchObject({
       required: true,
       requestSpecific: true,
@@ -34,6 +38,7 @@ describe("parsePimConfig", () => {
     if (!result.ok) return
     expect(result.config.workspace.promptDirectory).toBe("prompts")
     expect(result.config.source.commentPrefix).toBe("//")
+    expect(result.config.segments).toEqual({})
     expect(result.config.compiler.defaultTarget).toBe("markdown")
     expect(result.config.compiler.targets).toHaveProperty("xml")
   })

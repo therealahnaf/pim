@@ -124,6 +124,29 @@ function shortcutsFromPimConfig(config: PimConfig) {
   return [...BUILT_IN_SHORTCUTS, ...configured]
 }
 
+function segmentsFromPimConfig(config: PimConfig) {
+  const builtIns = BUILT_IN_SEGMENTS.map((segment) => {
+    const configured = config.segments[segment.name]
+    return configured
+      ? {
+          ...segment,
+          label: configured.label ?? segment.label,
+          requestSpecific: configured.requestSpecific,
+        }
+      : segment
+  })
+  const custom = Object.entries(config.segments)
+    .filter(([name]) => !BUILT_IN_SEGMENTS.some((item) => item.name === name))
+    .map(([name, segment]) => ({
+      id: `pim-segment:${name}`,
+      name,
+      label: segment.label ?? displayName(name),
+      origin: "custom" as const,
+      requestSpecific: segment.requestSpecific,
+    }))
+  return [...builtIns, ...custom]
+}
+
 interface WorkspaceActions {
   setContent: (content: string) => void
   addSegment: (name: string, label: string, requestSpecific: boolean) => void
@@ -272,14 +295,22 @@ export const useWorkspaceStore = create<WorkspaceStore>()(
           }
         }),
       applyPimConfig: (config) =>
-        set({
-          commentPrefix: config.source.commentPrefix,
-          shortcuts: shortcutsFromPimConfig(config),
-          variables: Object.keys(config.variables).map((name) => ({
-            id: `pim-variable:${name}`,
-            name,
-          })),
-          separator: SEPARATOR_PRESETS.markdown,
+        set((state) => {
+          const separator = SEPARATOR_PRESETS.markdown
+          const parsed = parsePrompt(state.content, separator)
+          return {
+            commentPrefix: config.source.commentPrefix,
+            segmentLibrary: syncDocumentSegments(
+              segmentsFromPimConfig(config),
+              parsed.discoveredNames
+            ),
+            shortcuts: shortcutsFromPimConfig(config),
+            variables: Object.keys(config.variables).map((name) => ({
+              id: `pim-variable:${name}`,
+              name,
+            })),
+            separator,
+          }
         }),
     }),
     {

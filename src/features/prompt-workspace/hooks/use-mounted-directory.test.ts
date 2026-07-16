@@ -195,6 +195,26 @@ variables:
     expect(result.current.pimConfig?.workspace.name).toBe("support")
     expect(result.current.pimConfigDiagnostics).toEqual([])
 
+    const mountedConfig = result.current.pimConfig
+    if (!mountedConfig) throw new Error("PIM config was not loaded")
+    await act(async () => {
+      expect(
+        await result.current.savePimConfig({
+          ...mountedConfig,
+          variables: {
+            ...mountedConfig.variables,
+            locale: {
+              required: false,
+              requestSpecific: false,
+              default: "en-US",
+            },
+          },
+        })
+      ).toBe(true)
+    })
+    expect(result.current.pimConfig?.variables.locale?.default).toBe("en-US")
+    expect(configFile.readContent()).toContain("locale:")
+
     const promptRoot = result.current.directory?.entries.find(
       (entry) => entry.kind === "directory" && entry.name === "prompts"
     )
@@ -264,5 +284,14 @@ variables:
     })
     expect(result.current.pimWorkspaceStatus).toBe("missing-config")
     expect(result.current.pimConfig).toBeNull()
+
+    await act(async () => {
+      expect(await result.current.initializePimWorkspace()).toBe(true)
+    })
+    expect(result.current.pimWorkspaceStatus).toBe("ready")
+    expect(result.current.pimConfig?.workspace.name).toBe("legacy")
+    expect(
+      result.current.directory?.entries.map((entry) => entry.name)
+    ).toEqual(["prompts", "pim.yaml", "prompt.md"])
   })
 })

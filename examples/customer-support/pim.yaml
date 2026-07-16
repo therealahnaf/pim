@@ -20,6 +20,17 @@ prompts:
   classify-ticket: tasks/classify-ticket.prompt.md
   writing-style: shared/writing-style.prompt.md
 
+segments:
+  role:
+    label: Role
+  context:
+    label: Context
+  guidelines:
+    label: Guidelines
+  request:
+    label: Request
+    requestSpecific: true
+
 variables:
   customer_name:
     description: Name of the current customer

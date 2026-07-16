@@ -215,10 +215,24 @@ export function configurePromptLanguage(
               filterText: variable.name,
               range: new monaco.Range(
                 position.lineNumber,
-                context.replaceStartColumn ?? context.startColumn,
+                context.startColumn,
                 position.lineNumber,
                 position.column
               ),
+              additionalTextEdits:
+                context.replaceStartColumn !== undefined
+                  ? [
+                      {
+                        range: new monaco.Range(
+                          position.lineNumber,
+                          context.replaceStartColumn,
+                          position.lineNumber,
+                          context.startColumn
+                        ),
+                        text: "",
+                      },
+                    ]
+                  : undefined,
               detail: "Prompt variable",
             })),
           }

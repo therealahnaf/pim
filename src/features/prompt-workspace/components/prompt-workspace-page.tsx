@@ -35,6 +35,7 @@ import { collectPromptIssues } from "../domain/issues"
 import { getModel } from "../domain/models"
 import { parsePrompt } from "../domain/parser"
 import { compilePimSource } from "../domain/pim-compiler"
+import type { PimConfig } from "../domain/pim-config"
 import { getProviderPreset } from "../domain/provider-presets"
 import type { PromptWorkspace, SeparatorDefinition } from "../domain/types"
 import { useTokenCounts } from "../hooks/use-token-count"
@@ -62,6 +63,18 @@ interface DragPayload {
 function dragCenterY(event: DragMoveEvent | DragEndEvent) {
   const rect = event.active.rect.current.translated
   return rect ? rect.top + rect.height / 2 : null
+}
+
+function withoutKey<T>(record: Record<string, T>, key: string) {
+  return Object.fromEntries(
+    Object.entries(record).filter(([name]) => name !== key)
+  ) as Record<string, T>
+}
+
+function allocateShortcutName(shortcuts: Record<string, string>) {
+  let index = 1
+  while (shortcuts[`custom_${index}`]) index += 1
+  return `custom_${index}`
 }
 
 export function PromptWorkspacePage() {
@@ -260,6 +273,7 @@ export function PromptWorkspacePage() {
   })
   const mountedActiveFile = mountedDirectory.activeFile
   const saveMountedFile = mountedDirectory.saveActiveFile
+  const saveMountedPimConfig = mountedDirectory.savePimConfig
 
   useEffect(() => {
     if (
@@ -293,6 +307,119 @@ export function PromptWorkspacePage() {
   const handleSeparatorChange = useCallback(
     (next: SeparatorDefinition) => changeSeparator(next),
     [changeSeparator]
+  )
+
+  const updatePimConfig = useCallback(
+    (update: (config: PimConfig) => PimConfig) => {
+      if (!isPimSource || !activePimConfig) return false
+      void saveMountedPimConfig(update(activePimConfig)).then((saved) => {
+        if (saved) toast.success("pim.yaml updated.")
+        else toast.error("pim.yaml could not be updated.")
+      })
+      return true
+    },
+    [activePimConfig, isPimSource, saveMountedPimConfig]
+  )
+
+  const handleAddSegment = useCallback(
+    (name: string, label: string, requestSpecific: boolean) => {
+      if (
+        updatePimConfig((config) => ({
+          ...config,
+          segments: {
+            ...config.segments,
+            [name]: { label, requestSpecific },
+          },
+        }))
+      )
+        return
+      addSegment(name, label, requestSpecific)
+    },
+    [addSegment, updatePimConfig]
+  )
+
+  const handleRemoveSegment = useCallback(
+    (id: string) => {
+      const segment = segmentLibrary.find((item) => item.id === id)
+      if (
+        segment &&
+        activePimConfig?.segments[segment.name] &&
+        updatePimConfig((config) => ({
+          ...config,
+          segments: withoutKey(config.segments, segment.name),
+        }))
+      )
+        return
+      removeSegment(id)
+    },
+    [activePimConfig?.segments, removeSegment, segmentLibrary, updatePimConfig]
+  )
+
+  const handleAddShortcut = useCallback(
+    (text: string) => {
+      if (
+        updatePimConfig((config) => ({
+          ...config,
+          shortcuts: {
+            ...config.shortcuts,
+            [allocateShortcutName(config.shortcuts)]: text,
+          },
+        }))
+      )
+        return
+      addShortcut(text)
+    },
+    [addShortcut, updatePimConfig]
+  )
+
+  const handleRemoveShortcut = useCallback(
+    (id: string) => {
+      const prefix = "pim-shortcut:"
+      if (
+        id.startsWith(prefix) &&
+        updatePimConfig((config) => ({
+          ...config,
+          shortcuts: withoutKey(config.shortcuts, id.slice(prefix.length)),
+        }))
+      )
+        return
+      removeShortcut(id)
+    },
+    [removeShortcut, updatePimConfig]
+  )
+
+  const handleAddVariable = useCallback(
+    (name: string) => {
+      if (
+        updatePimConfig((config) => ({
+          ...config,
+          variables: {
+            ...config.variables,
+            [name]: { required: false, requestSpecific: false },
+          },
+        }))
+      )
+        return
+      addVariable(name)
+    },
+    [addVariable, updatePimConfig]
+  )
+
+  const handleRemoveVariable = useCallback(
+    (id: string) => {
+      const variable = variables.find((item) => item.id === id)
+      if (
+        variable &&
+        activePimConfig?.variables[variable.name] &&
+        updatePimConfig((config) => ({
+          ...config,
+          variables: withoutKey(config.variables, variable.name),
+        }))
+      )
+        return
+      removeVariable(id)
+    },
+    [activePimConfig?.variables, removeVariable, updatePimConfig, variables]
   )
 
   const handleDragMove = useCallback((event: DragMoveEvent) => {
@@ -384,10 +511,10 @@ export function PromptWorkspacePage() {
               <SegmentPanel
                 segments={segmentLibrary}
                 shortcuts={shortcuts}
-                onAddSegment={addSegment}
-                onRemoveSegment={removeSegment}
-                onAddShortcut={addShortcut}
-                onRemoveShortcut={removeShortcut}
+                onAddSegment={handleAddSegment}
+                onRemoveSegment={handleRemoveSegment}
+                onAddShortcut={handleAddShortcut}
+                onRemoveShortcut={handleRemoveShortcut}
                 sourcePrefix="desktop"
               />
             </Sidebar>
@@ -447,8 +574,8 @@ export function PromptWorkspacePage() {
                   issues={issues}
                   onModelChange={setSelectedModel}
                   onProviderChange={setProvider}
-                  onAddVariable={addVariable}
-                  onRemoveVariable={removeVariable}
+                  onAddVariable={handleAddVariable}
+                  onRemoveVariable={handleRemoveVariable}
                   onSeparatorChange={handleSeparatorChange}
                   onCopyFixRequest={handleCopyFixRequest}
                   isPimSource={isPimSource}
@@ -470,10 +597,10 @@ export function PromptWorkspacePage() {
                 <SegmentPanel
                   segments={segmentLibrary}
                   shortcuts={shortcuts}
-                  onAddSegment={addSegment}
-                  onRemoveSegment={removeSegment}
-                  onAddShortcut={addShortcut}
-                  onRemoveShortcut={removeShortcut}
+                  onAddSegment={handleAddSegment}
+                  onRemoveSegment={handleRemoveSegment}
+                  onAddShortcut={handleAddShortcut}
+                  onRemoveShortcut={handleRemoveShortcut}
                   sourcePrefix="mobile"
                 />
               </SheetContent>
@@ -504,8 +631,8 @@ export function PromptWorkspacePage() {
                     issues={issues}
                     onModelChange={setSelectedModel}
                     onProviderChange={setProvider}
-                    onAddVariable={addVariable}
-                    onRemoveVariable={removeVariable}
+                    onAddVariable={handleAddVariable}
+                    onRemoveVariable={handleRemoveVariable}
                     onSeparatorChange={handleSeparatorChange}
                     onCopyFixRequest={handleCopyFixRequest}
                     isPimSource={isPimSource}
