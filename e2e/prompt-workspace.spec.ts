@@ -14,6 +14,15 @@ async function editorLines(page: Page) {
     .then((lines) => lines.map((line) => line.replaceAll("\u00a0", " ")))
 }
 
+async function workspaceContent(page: Page) {
+  return page.evaluate(() => {
+    const serialized = window.localStorage.getItem("prompt-editor-workspace-v1")
+    if (!serialized) throw new Error("Workspace state was not persisted")
+    return (JSON.parse(serialized) as { state: { content: string } }).state
+      .content
+  })
+}
+
 async function editorBackgroundMatchesCss(page: Page) {
   return page.locator(".monaco-editor").evaluate((editor) => {
     const canvas = document.createElement("canvas")
@@ -56,6 +65,119 @@ test("defaults to dark theme and persists the header toggle", async ({
 
   await page.reload()
   await expect(page.locator("html")).not.toHaveClass(/dark/)
+})
+
+test("enables modal Vim editing and persists the preference", async ({
+  page,
+}) => {
+  await page.goto("/")
+
+  await expect(page.getByText("Standard keybindings")).toBeVisible()
+  const enableVim = page.getByRole("switch", { name: "Enable Vim mode" })
+  await expect(enableVim).not.toBeChecked()
+  await enableVim.click()
+
+  const vimStatus = page.getByTestId("vim-status")
+  await expect(vimStatus).toContainText("--NORMAL--")
+  await expect(
+    page.getByRole("switch", { name: "Disable Vim mode" })
+  ).toBeChecked()
+
+  const editor = page.getByTestId("prompt-editor-drop")
+  await page.locator(".monaco-editor .view-lines").click()
+  await page.keyboard.press("g")
+  await page.keyboard.press("g")
+  await page.keyboard.press("j")
+  await page.keyboard.press("d")
+  await page.keyboard.press("d")
+  await expect(editor).not.toContainText("You are a senior software engineer.")
+
+  await page.keyboard.press("u")
+  await expect(editor).toContainText("You are a senior software engineer.")
+
+  await page.keyboard.press("v")
+  await expect(vimStatus).toContainText("--VISUAL--")
+  await page.keyboard.press("Escape")
+  await expect(vimStatus).toContainText("--NORMAL--")
+
+  await page.keyboard.press("G")
+  await page.keyboard.press("o")
+  await expect(vimStatus).toContainText("--INSERT--")
+  await page.keyboard.insertText("Edited with Vim.")
+  await page.keyboard.press("Escape")
+  await expect(vimStatus).toContainText("--NORMAL--")
+  await expect(editor).toContainText("Edited with Vim.")
+
+  await page.reload()
+  await expect(
+    page.getByRole("switch", { name: "Disable Vim mode" })
+  ).toBeChecked()
+  await expect(page.getByTestId("vim-status")).toContainText("--NORMAL--")
+  await expect(page.getByTestId("prompt-editor-drop")).toContainText(
+    "Edited with Vim."
+  )
+})
+
+test("keeps locked segments protected from Vim operators", async ({ page }) => {
+  await page.goto("/")
+
+  await page.getByRole("button", { name: "Lock role segment" }).click()
+  await page.getByRole("switch", { name: "Enable Vim mode" }).click()
+  const vimStatus = page.getByTestId("vim-status")
+  await expect(vimStatus).toContainText("--NORMAL--")
+
+  const editor = page.getByTestId("prompt-editor-drop")
+  await page.locator(".monaco-editor .view-lines").click()
+  await page.keyboard.press("g")
+  await page.keyboard.press("g")
+  await page.keyboard.press("j")
+  await page.keyboard.press("d")
+  await page.keyboard.press("d")
+  await expect(
+    page.getByText("Unlock this segment before editing it.")
+  ).toBeVisible()
+  await expect(editor).toContainText("You are a senior software engineer.")
+
+  await page.keyboard.press("G")
+  await page.keyboard.press("o")
+  await expect(vimStatus).toContainText("--INSERT--")
+  await page.keyboard.insertText("Allowed after locked edit.")
+  await page.keyboard.press("Escape")
+  await expect(vimStatus).toContainText("--NORMAL--")
+  await expect(editor).toContainText("Allowed after locked edit.")
+  await expect(editor).toContainText("</example>")
+  await expect(page.getByLabel("Prompt issues")).toContainText(
+    "No issues detected."
+  )
+})
+
+test("keeps prompt suggestions working in Vim Insert mode", async ({
+  page,
+}) => {
+  await page.goto("/")
+
+  await page.getByRole("switch", { name: "Enable Vim mode" }).click()
+  const vimStatus = page.getByTestId("vim-status")
+  await expect(vimStatus).toContainText("--NORMAL--")
+
+  const editor = page.getByTestId("prompt-editor-drop")
+  await page.locator(".monaco-editor .view-lines").click()
+  await page.keyboard.press("G")
+  await page.keyboard.press("o")
+  await expect(vimStatus).toContainText("--INSERT--")
+  await expect.poll(() => workspaceContent(page)).toContain("</example>")
+  await page.keyboard.type("@")
+  await expect.poll(() => workspaceContent(page)).toContain("@")
+
+  const suggestions = page.locator(".suggest-widget.visible")
+  await expect(suggestions).toBeVisible()
+  await expect(suggestions).toContainText("name")
+  await page.keyboard.type("na")
+  await page.keyboard.press("Enter")
+  await expect(editor).toContainText("@name")
+
+  await page.keyboard.press("Escape")
+  await expect(vimStatus).toContainText("--NORMAL--")
 })
 
 test("renders the workspace and creates a custom segment", async ({ page }) => {
