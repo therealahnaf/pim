@@ -33,19 +33,23 @@ shortcuts, and active prompt represented without data loss.
 - Keep legacy single-file Markdown import as a compatibility path.
 - Compile Markdown source to Markdown, XML, and plain targets.
 
-Status: active. Local mounting, file switching/saving, deterministic targets, workspace
-initialization, and mapping visibility are implemented; compatibility migration and final
-release hardening remain.
+Status: implemented for the local `0.1.0` preview. Local mounting, file switching and
+saving, deterministic targets, workspace initialization, mapping editing, and legacy
+compatibility adapters are covered by browser tests.
 
 Manual proof: mount the example, edit two prompt files, switch between them safely, inspect
 the mapping for each, save, reopen, and compile deterministic output.
 
 ## Milestone 4 - Mature local release
 
-- Complete conformance, unit, component, and browser coverage.
-- Add accessibility and performance gates around large prompt workspaces.
+- Complete conformance, unit, component, and browser coverage for release-critical paths.
+- Document accessibility expectations and the manual release workflow.
 - Document migration, release, and maintainer workflows.
 - Publish a reproducible `0.1.0` release supporting `pim/v0.1`.
+
+Status: release candidate implemented. Conformance fixtures, repository automation,
+migration guidance, release documentation, and persisted-state compatibility are in
+place. Tagging and publishing remain explicit maintainer actions.
 
 Manual proof: a new contributor can follow the documentation from clone through a passing
 change and a user can complete the example workflow without undocumented setup.
@@ -55,3 +59,6 @@ change and a user can complete the example workflow without undocumented setup.
 Cloud collaboration, a standalone CLI, language SDKs, and dedicated IDE extensions are
 deliberately deferred. They should consume the same conformance-tested domain later rather
 than shape the v0.1 workspace around speculative integrations.
+
+Large-workspace profiling and enforceable performance budgets will follow real repository
+fixtures rather than speculative thresholds.

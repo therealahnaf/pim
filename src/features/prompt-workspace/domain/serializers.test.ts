@@ -74,5 +74,12 @@ describe("serializers", () => {
     const file = serializeWorkspaceMarkdown(workspace)
     expect(parseWorkspaceFile(file)).toEqual(workspace)
     expect(contentFromMarkdown(file)).toBe(workspace.content)
+
+    const legacyFile = file.replace(
+      "pim-workbench:v1:",
+      "prompt-editor-workspace:v1:"
+    )
+    expect(parseWorkspaceFile(legacyFile)).toEqual(workspace)
+    expect(contentFromMarkdown(legacyFile)).toBe(workspace.content)
   })
 })

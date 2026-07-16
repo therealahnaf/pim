@@ -25,8 +25,3 @@ version identifier.
 - JSON Schema conformance tests against the committed example.
 - One-click initialization for mounted folders and editable agent-name-to-prompt-file
   aliases in the local workspace explorer.
-
-## [0.1.0] - Unreleased
-
-Initial PIM preview. This release will support the `pim/v0.1` workspace format and the
-local browser workbench.

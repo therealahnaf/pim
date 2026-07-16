@@ -574,6 +574,13 @@ export const DirectoryExplorer = memo(function DirectoryExplorer({
               )}
             </div>
           )}
+          {controller.pimWorkspaceStatus === "invalid-config" &&
+            controller.pimConfigDiagnostics[0] && (
+              <p className="mb-1 text-destructive" role="alert">
+                {controller.pimConfigDiagnostics[0].path}:{" "}
+                {controller.pimConfigDiagnostics[0].message}
+              </p>
+            )}
           {controller.activeFile && (
             <p className="flex min-w-0 items-center gap-1.5 text-sidebar-foreground/65">
               <span

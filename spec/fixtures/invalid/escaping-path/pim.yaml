@@ -1,0 +1,5 @@
+spec: pim/v0.1
+workspace:
+  name: escaping-path
+agents:
+  unsafe: ../outside.prompt.md

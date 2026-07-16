@@ -58,6 +58,22 @@ const INITIAL_WORKSPACE: PromptWorkspace = {
   lockedSegmentNames: [],
 }
 
+const PIM_WORKBENCH_STORAGE_KEY = "pim-workbench-v1"
+const LEGACY_WORKBENCH_STORAGE_KEY = "prompt-editor-workspace-v1"
+
+function migrateLegacyWorkbenchStorage() {
+  if (typeof window === "undefined") return
+  try {
+    if (window.localStorage.getItem(PIM_WORKBENCH_STORAGE_KEY)) return
+    const legacy = window.localStorage.getItem(LEGACY_WORKBENCH_STORAGE_KEY)
+    if (legacy) window.localStorage.setItem(PIM_WORKBENCH_STORAGE_KEY, legacy)
+  } catch {
+    // Storage can be unavailable in privacy-restricted browser contexts.
+  }
+}
+
+migrateLegacyWorkbenchStorage()
+
 function createId(prefix: string) {
   const suffix =
     globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`
@@ -314,7 +330,7 @@ export const useWorkspaceStore = create<WorkspaceStore>()(
         }),
     }),
     {
-      name: "prompt-editor-workspace-v1",
+      name: PIM_WORKBENCH_STORAGE_KEY,
       version: 4,
       migrate: (persistedState) => {
         const state = persistedState as Partial<PromptWorkspace>

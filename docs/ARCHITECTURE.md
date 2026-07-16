@@ -64,8 +64,10 @@ and re-enter the same parser.
 
 ## Evolution strategy
 
-The immediate refactor introduces a PIM workspace model beside the existing single-file
-editor, then routes persistence and mounted-directory behavior through that model. Legacy
-embedded Markdown workspaces remain importable during the transition. Once conformance
-tests cover the new path, PIM project files become the primary format and legacy metadata
-becomes an explicit compatibility adapter.
+PIM project files are the primary directory-backed format. The workbench keeps legacy
+embedded Markdown workspaces and browser state behind explicit compatibility adapters so
+existing prompt text remains importable without leaking old formats into the PIM domain.
+
+New editor surfaces or runtime integrations should consume the conformance-tested config,
+source, diagnostic, and compiler contracts. They must not introduce a second workspace
+model or make the portable format depend on a particular interface.

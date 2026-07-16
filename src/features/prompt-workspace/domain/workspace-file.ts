@@ -50,7 +50,8 @@ export const workspaceSchema = z.object({
   lockedSegmentNames: z.array(z.string().min(1)).optional(),
 })
 
-const WORKSPACE_MARKER = "prompt-editor-workspace:v1:"
+const WORKSPACE_MARKER = "pim-workbench:v1:"
+const LEGACY_WORKSPACE_MARKER = "prompt-editor-workspace:v1:"
 
 function encodeBase64Url(value: string) {
   const bytes = new TextEncoder().encode(value)
@@ -79,11 +80,14 @@ export function parseWorkspaceFile(
   const firstLineEnd = fileContent.indexOf("\n")
   const firstLine =
     firstLineEnd === -1 ? fileContent : fileContent.slice(0, firstLineEnd)
-  const markerStart = firstLine.indexOf(WORKSPACE_MARKER)
+  const marker = [WORKSPACE_MARKER, LEGACY_WORKSPACE_MARKER].find((item) =>
+    firstLine.includes(item)
+  )
+  if (!marker) return null
+  const markerStart = firstLine.indexOf(marker)
 
-  if (markerStart === -1) return null
   const encoded = firstLine
-    .slice(markerStart + WORKSPACE_MARKER.length)
+    .slice(markerStart + marker.length)
     .replace(/\s*-->\s*$/, "")
 
   try {
@@ -119,7 +123,10 @@ export function parseWorkspaceFile(
 }
 
 export function contentFromMarkdown(fileContent: string) {
-  return fileContent.startsWith("<!-- prompt-editor-workspace:v1:")
-    ? fileContent.slice(fileContent.indexOf("\n") + 1)
-    : fileContent
+  const hasWorkspaceMarker = [WORKSPACE_MARKER, LEGACY_WORKSPACE_MARKER].some(
+    (marker) => fileContent.startsWith(`<!-- ${marker}`)
+  )
+  if (!hasWorkspaceMarker) return fileContent
+  const newline = fileContent.indexOf("\n")
+  return newline === -1 ? "" : fileContent.slice(newline + 1)
 }

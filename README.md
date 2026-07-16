@@ -116,8 +116,10 @@ conformance behavior, and the local browser workbench. Cloud sync, a CLI, and de
 IDE extensions are outside the current milestone.
 
 Read [Project positioning](./docs/PROJECT_POSITIONING.md),
-[Architecture](./docs/ARCHITECTURE.md), and [Roadmap](./docs/ROADMAP.md) for the product
-boundary and delivery direction.
+[Architecture](./docs/ARCHITECTURE.md), [Workbench](./docs/WORKBENCH.md), and
+[Roadmap](./docs/ROADMAP.md) for the product boundary and delivery direction.
+
+Moving an existing prompt collection? Follow [Migration](./docs/MIGRATION.md).
 
 ## Contributing and security
 

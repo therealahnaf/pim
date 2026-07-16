@@ -16,7 +16,7 @@ async function editorLines(page: Page) {
 
 async function workspaceContent(page: Page) {
   return page.evaluate(() => {
-    const serialized = window.localStorage.getItem("prompt-editor-workspace-v1")
+    const serialized = window.localStorage.getItem("pim-workbench-v1")
     if (!serialized) throw new Error("Workspace state was not persisted")
     return (JSON.parse(serialized) as { state: { content: string } }).state
       .content
@@ -220,6 +220,32 @@ test("defaults to dark theme and persists the header toggle", async ({
 
   await page.reload()
   await expect(page.locator("html")).not.toHaveClass(/dark/)
+})
+
+test("migrates legacy scratch workspace storage without losing prompt text", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    window.localStorage.setItem(
+      "prompt-editor-workspace-v1",
+      JSON.stringify({
+        state: {
+          schemaVersion: 1,
+          content: "<role>\nLegacy workspace text\n</role>",
+          selectedModelId: "gpt-4.1-nano",
+        },
+        version: 3,
+      })
+    )
+  })
+  await page.goto("/")
+
+  await expect(page.getByTestId("prompt-editor-drop")).toContainText(
+    "Legacy workspace text"
+  )
+  expect(
+    await page.evaluate(() => window.localStorage.getItem("pim-workbench-v1"))
+  ).not.toBeNull()
 })
 
 test("enables modal Vim editing and persists the preference", async ({

@@ -56,3 +56,5 @@ examples, conformance fixtures, tests, and implementation agree.
 
 By contributing, you agree that your contribution is licensed under Apache-2.0 and that
 you will follow the [Code of Conduct](./CODE_OF_CONDUCT.md).
+
+Maintainers preparing a version should use [docs/RELEASING.md](./docs/RELEASING.md).

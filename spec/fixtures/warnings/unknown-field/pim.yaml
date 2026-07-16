@@ -1,0 +1,4 @@
+spec: pim/v0.1
+workspace:
+  name: warning-case
+  futureOption: true

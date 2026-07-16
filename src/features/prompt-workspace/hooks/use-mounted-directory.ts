@@ -375,7 +375,7 @@ export function useMountedDirectory(
     try {
       if (!(await saveActiveFile())) return false
       const handle = await picker({
-        id: "prompt-compiler-workspace",
+        id: "pim-workspace",
         mode: "readwrite",
       })
       directoryHandles.current = new Map([["", handle]])
