@@ -103,6 +103,7 @@ export interface ProviderPreset {
 export interface PromptWorkspace {
   schemaVersion: 1
   content: string
+  commentPrefix: string
   segmentLibrary: SegmentDefinition[]
   shortcuts: PromptShortcut[]
   variables: PromptVariable[]

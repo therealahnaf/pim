@@ -74,6 +74,7 @@ export function PromptWorkspacePage() {
 
   const {
     content,
+    commentPrefix,
     segmentLibrary,
     shortcuts,
     variables,
@@ -96,9 +97,11 @@ export function PromptWorkspacePage() {
     moveSegment,
     replaceWorkspace,
     importPlainContent,
+    applyPimConfig,
   } = useWorkspaceStore(
     useShallow((state) => ({
       content: state.content,
+      commentPrefix: state.commentPrefix,
       segmentLibrary: state.segmentLibrary,
       shortcuts: state.shortcuts,
       variables: state.variables,
@@ -121,6 +124,7 @@ export function PromptWorkspacePage() {
       moveSegment: state.moveSegment,
       replaceWorkspace: state.replaceWorkspace,
       importPlainContent: state.importPlainContent,
+      applyPimConfig: state.applyPimConfig,
     }))
   )
 
@@ -128,10 +132,13 @@ export function PromptWorkspacePage() {
     () => parsePrompt(content, separator),
     [content, separator]
   )
-  const compiledContent = useMemo(() => compilePrompt(content), [content])
+  const compiledContent = useMemo(
+    () => compilePrompt(content, commentPrefix),
+    [commentPrefix, content]
+  )
   const duplicateIssues = useMemo(
-    () => detectDuplicateInstructions(content, parsed),
-    [content, parsed]
+    () => detectDuplicateInstructions(content, parsed, commentPrefix),
+    [commentPrefix, content, parsed]
   )
   const issues = useMemo(
     () => collectPromptIssues(content, parsed, duplicateIssues),
@@ -148,14 +155,20 @@ export function PromptWorkspacePage() {
         ["total", compiledContent],
         [
           "cache-friendly-prefix",
-          compilePrompt(content.slice(0, cachePrefix.endOffset)),
+          compilePrompt(content.slice(0, cachePrefix.endOffset), commentPrefix),
         ],
         ...parsed.segments.map((segment) => [
           segment.key,
-          compileSegment(content, segment),
+          compileSegment(content, segment, commentPrefix),
         ]),
       ]),
-    [cachePrefix.endOffset, compiledContent, content, parsed.segments]
+    [
+      cachePrefix.endOffset,
+      commentPrefix,
+      compiledContent,
+      content,
+      parsed.segments,
+    ]
   )
   const {
     counts: tokenCounts,
@@ -168,6 +181,7 @@ export function PromptWorkspacePage() {
     () => ({
       schemaVersion: 1,
       content,
+      commentPrefix,
       segmentLibrary,
       shortcuts,
       variables,
@@ -178,6 +192,7 @@ export function PromptWorkspacePage() {
     }),
     [
       content,
+      commentPrefix,
       lockedSegmentNames,
       segmentLibrary,
       selectedModelId,
@@ -202,6 +217,19 @@ export function PromptWorkspacePage() {
   const mountedDirectory = useMountedDirectory(content, setContent)
   const mountedActiveFile = mountedDirectory.activeFile
   const saveMountedFile = mountedDirectory.saveActiveFile
+
+  useEffect(() => {
+    if (
+      mountedDirectory.pimConfig &&
+      mountedDirectory.activeFile?.path.endsWith(".prompt.md")
+    ) {
+      applyPimConfig(mountedDirectory.pimConfig)
+    }
+  }, [
+    applyPimConfig,
+    mountedDirectory.activeFile?.path,
+    mountedDirectory.pimConfig,
+  ])
 
   useEffect(() => {
     const handleSaveShortcut = (event: KeyboardEvent) => {
@@ -291,6 +319,10 @@ export function PromptWorkspacePage() {
           onCopyFString={copyFString}
           onCopyDocstring={copyDocstring}
           onImport={importFile}
+          workspaceName={mountedDirectory.pimConfig?.workspace.name}
+          activeFilePath={mountedDirectory.activeFile?.path}
+          isDirty={mountedDirectory.isDirty}
+          activeMappings={mountedDirectory.activeMappings}
         />
 
         <DndContext
@@ -374,6 +406,7 @@ export function PromptWorkspacePage() {
                   onRemoveVariable={removeVariable}
                   onSeparatorChange={handleSeparatorChange}
                   onCopyFixRequest={handleCopyFixRequest}
+                  isPimSource={mountedDirectory.pimWorkspaceStatus === "ready"}
                 />
               </RightWorkspacePanel>
             </Sidebar>
@@ -425,6 +458,9 @@ export function PromptWorkspacePage() {
                     onRemoveVariable={removeVariable}
                     onSeparatorChange={handleSeparatorChange}
                     onCopyFixRequest={handleCopyFixRequest}
+                    isPimSource={
+                      mountedDirectory.pimWorkspaceStatus === "ready"
+                    }
                   />
                 </RightWorkspacePanel>
               </SheetContent>

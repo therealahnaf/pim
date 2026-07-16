@@ -290,7 +290,7 @@ test("keeps prompt suggestions working in Vim Insert mode", async ({
 test("renders the workspace and creates a custom segment", async ({ page }) => {
   await page.goto("/")
   await expect(
-    page.getByRole("heading", { name: "Prompt Editor" })
+    page.getByRole("heading", { name: "scratch.prompt.md" })
   ).toBeVisible()
   await expect(page.getByRole("region", { name: "Segments" })).toBeVisible()
   await expect(page.getByRole("region", { name: "Tools" })).toBeVisible()
@@ -671,7 +671,7 @@ test("applies provider recommendations without rewriting content and supports Ma
   ).toHaveCount(0)
   expect(await editorLines(page)).toEqual(original)
 
-  await page.getByRole("combobox", { name: "Separator" }).click()
+  await page.getByRole("combobox", { name: "Source boundaries" }).click()
   await page.getByRole("option", { name: "Markdown headings" }).click()
   await expect(page.getByTestId("prompt-editor-drop")).toContainText("## Role")
   await expect(page.getByTestId("prompt-editor-drop")).not.toContainText(

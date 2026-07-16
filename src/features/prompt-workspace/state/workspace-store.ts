@@ -5,6 +5,7 @@ import { BUILT_IN_SEGMENTS } from "../domain/built-in-segments"
 import { BUILT_IN_SHORTCUTS } from "../domain/built-in-shortcuts"
 import { DEFAULT_MODEL, getModel, getModelsForProvider } from "../domain/models"
 import { parsePrompt } from "../domain/parser"
+import type { PimConfig } from "../domain/pim-config"
 import { configureSegmentLibraryForProvider } from "../domain/provider-presets"
 import { DEFAULT_SEPARATOR, SEPARATOR_PRESETS } from "../domain/separators"
 import {
@@ -47,6 +48,7 @@ const DEFAULT_VARIABLES: PromptVariable[] = [
 const INITIAL_WORKSPACE: PromptWorkspace = {
   schemaVersion: 1,
   content: DEFAULT_CONTENT,
+  commentPrefix: "//",
   segmentLibrary: BUILT_IN_SEGMENTS,
   shortcuts: BUILT_IN_SHORTCUTS,
   variables: DEFAULT_VARIABLES,
@@ -108,6 +110,20 @@ function syncDocumentSegments(
   return unchanged ? segmentLibrary : synchronized
 }
 
+function shortcutsFromPimConfig(config: PimConfig) {
+  const builtInTexts = new Set(
+    BUILT_IN_SHORTCUTS.map((shortcut) => shortcut.text)
+  )
+  const configured = Object.entries(config.shortcuts)
+    .filter(([, text]) => !builtInTexts.has(text))
+    .map(([name, text]) => ({
+      id: `pim-shortcut:${name}`,
+      text,
+      origin: "custom" as const,
+    }))
+  return [...BUILT_IN_SHORTCUTS, ...configured]
+}
+
 interface WorkspaceActions {
   setContent: (content: string) => void
   addSegment: (name: string, label: string, requestSpecific: boolean) => void
@@ -127,6 +143,7 @@ interface WorkspaceActions {
   moveSegment: (sourceKey: string, targetLine: number) => TextTransaction | null
   replaceWorkspace: (workspace: PromptWorkspace) => void
   importPlainContent: (content: string) => void
+  applyPimConfig: (config: PimConfig) => void
 }
 
 export type WorkspaceStore = PromptWorkspace & WorkspaceActions
@@ -254,10 +271,20 @@ export const useWorkspaceStore = create<WorkspaceStore>()(
             ),
           }
         }),
+      applyPimConfig: (config) =>
+        set({
+          commentPrefix: config.source.commentPrefix,
+          shortcuts: shortcutsFromPimConfig(config),
+          variables: Object.keys(config.variables).map((name) => ({
+            id: `pim-variable:${name}`,
+            name,
+          })),
+          separator: SEPARATOR_PRESETS.markdown,
+        }),
     }),
     {
       name: "prompt-editor-workspace-v1",
-      version: 3,
+      version: 4,
       migrate: (persistedState) => {
         const state = persistedState as Partial<PromptWorkspace>
         const builtInsByName = new Map(
@@ -267,6 +294,7 @@ export const useWorkspaceStore = create<WorkspaceStore>()(
         return {
           schemaVersion: 1 as const,
           content: state.content ?? INITIAL_WORKSPACE.content,
+          commentPrefix: state.commentPrefix ?? "//",
           segmentLibrary: (state.segmentLibrary ?? BUILT_IN_SEGMENTS).map(
             (segment) => {
               const builtIn = builtInsByName.get(segment.name)
@@ -293,6 +321,7 @@ export const useWorkspaceStore = create<WorkspaceStore>()(
       partialize: (state) => ({
         schemaVersion: state.schemaVersion,
         content: state.content,
+        commentPrefix: state.commentPrefix,
         segmentLibrary: state.segmentLibrary,
         shortcuts: state.shortcuts,
         variables: state.variables,

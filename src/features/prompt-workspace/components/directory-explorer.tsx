@@ -10,6 +10,7 @@ import {
   LoaderCircle,
   RefreshCw,
   Save,
+  Settings2,
   X,
 } from "lucide-react"
 
@@ -38,6 +39,7 @@ import type {
   DirectoryEntryNode,
   MountedDirectoryController,
 } from "../hooks/use-mounted-directory"
+import { findPimMappingsForPath, PIM_CONFIG_FILE } from "../domain/pim-config"
 
 interface DirectoryTreeItemProps {
   entry: DirectoryEntryNode
@@ -49,15 +51,27 @@ const DirectoryTreeItem = memo(function DirectoryTreeItem({
   controller,
 }: DirectoryTreeItemProps) {
   if (entry.kind === "file") {
+    const isPimConfig = entry.path === PIM_CONFIG_FILE
+    const mappings = controller.pimConfig
+      ? findPimMappingsForPath(controller.pimConfig, entry.path)
+      : []
     return (
       <SidebarMenuItem>
         <SidebarMenuButton
           isActive={controller.activeFile?.path === entry.path}
           tooltip={entry.path}
-          onClick={() => void controller.openFile(entry)}
+          aria-disabled={isPimConfig}
+          onClick={() => {
+            if (!isPimConfig) void controller.openFile(entry)
+          }}
         >
-          <File />
+          {isPimConfig ? <Settings2 /> : <File />}
           <span>{entry.name}</span>
+          {mappings[0] && controller.activeFile?.path !== entry.path && (
+            <span className="ml-auto max-w-16 truncate font-mono text-[9px] text-sidebar-foreground/45">
+              {mappings[0].name}
+            </span>
+          )}
           {controller.activeFile?.path === entry.path && controller.isDirty && (
             <span
               className="ml-auto size-1.5 shrink-0 rounded-full bg-primary"
@@ -206,7 +220,9 @@ export const DirectoryExplorer = memo(function DirectoryExplorer({
               Files
             </h2>
             <p className="truncate text-[10px] text-sidebar-foreground/60">
-              {controller.directory?.name ?? "Local prompt workspace"}
+              {controller.pimConfig?.workspace.name ??
+                controller.directory?.name ??
+                "Local prompt workspace"}
             </p>
           </div>
           <div className="flex items-center">
@@ -369,8 +385,33 @@ export const DirectoryExplorer = memo(function DirectoryExplorer({
         )}
       </SidebarContent>
 
-      {(controller.activeFile || controller.error) && (
+      {(controller.directory || controller.activeFile || controller.error) && (
         <div className="shrink-0 border-t border-sidebar-border px-3 py-2 text-[10px]">
+          {controller.directory && (
+            <p className="mb-1 flex items-center gap-1.5 text-sidebar-foreground/60">
+              <span
+                className={`size-1.5 shrink-0 rounded-full ${
+                  controller.pimWorkspaceStatus === "ready"
+                    ? "bg-emerald-500"
+                    : controller.pimWorkspaceStatus === "invalid-config"
+                      ? "bg-destructive"
+                      : "bg-amber-500"
+                }`}
+                aria-hidden="true"
+              />
+              <span className="truncate">
+                {controller.pimWorkspaceStatus === "ready"
+                  ? `pim/v0.1${
+                      controller.pimConfigDiagnostics.length
+                        ? ` · ${controller.pimConfigDiagnostics.length} warning`
+                        : ""
+                    }`
+                  : controller.pimWorkspaceStatus === "invalid-config"
+                    ? "Invalid pim.yaml"
+                    : "Folder has no pim.yaml"}
+              </span>
+            </p>
+          )}
           {controller.activeFile && (
             <p className="flex min-w-0 items-center gap-1.5 text-sidebar-foreground/65">
               <span

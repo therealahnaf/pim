@@ -46,32 +46,43 @@ export function useWorkspaceFileActions({
 }: UseWorkspaceFileActionsOptions) {
   const copyEscaped = useCallback(async () => {
     try {
-      await copyText(serializeEscapedString(compilePrompt(workspace.content)))
+      await copyText(
+        serializeEscapedString(
+          compilePrompt(workspace.content, workspace.commentPrefix)
+        )
+      )
       toast.success("Escaped prompt copied.")
     } catch {
       toast.error("The prompt could not be copied.")
     }
-  }, [workspace.content])
+  }, [workspace.commentPrefix, workspace.content])
 
   const copyFString = useCallback(async () => {
     try {
       await copyText(
-        serializeFString(compilePrompt(workspace.content), workspace.variables)
+        serializeFString(
+          compilePrompt(workspace.content, workspace.commentPrefix),
+          workspace.variables
+        )
       )
       toast.success("Python f-string copied.")
     } catch {
       toast.error("The f-string could not be copied.")
     }
-  }, [workspace.content, workspace.variables])
+  }, [workspace.commentPrefix, workspace.content, workspace.variables])
 
   const copyDocstring = useCallback(async () => {
     try {
-      await copyText(serializeDocstring(compilePrompt(workspace.content)))
+      await copyText(
+        serializeDocstring(
+          compilePrompt(workspace.content, workspace.commentPrefix)
+        )
+      )
       toast.success("Python docstring copied.")
     } catch {
       toast.error("The docstring could not be copied.")
     }
-  }, [workspace.content])
+  }, [workspace.commentPrefix, workspace.content])
 
   const saveMarkdown = useCallback(() => {
     const blob = new Blob([serializeWorkspaceMarkdown(workspace)], {
@@ -93,7 +104,7 @@ export function useWorkspaceFileActions({
       try {
         await copyText(
           serializeRepairRequest(
-            compilePrompt(workspace.content),
+            compilePrompt(workspace.content, workspace.commentPrefix),
             providerLabel,
             issues
           )
@@ -103,7 +114,7 @@ export function useWorkspaceFileActions({
         toast.error("The fix request could not be copied.")
       }
     },
-    [workspace.content]
+    [workspace.commentPrefix, workspace.content]
   )
 
   const importFile = useCallback(

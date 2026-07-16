@@ -40,6 +40,7 @@ const separatorSchema = z.object({
 export const workspaceSchema = z.object({
   schemaVersion: z.literal(1),
   content: z.string().max(2_000_000),
+  commentPrefix: z.string().min(1).max(8).optional(),
   segmentLibrary: z.array(segmentSchema),
   shortcuts: z.array(shortcutSchema).optional(),
   variables: z.array(variableSchema),
@@ -96,6 +97,7 @@ export function parseWorkspaceFile(
     )
     return {
       ...parsed.data,
+      commentPrefix: parsed.data.commentPrefix ?? "//",
       segmentLibrary: parsed.data.segmentLibrary.map((segment) => {
         const builtIn = builtInsByName.get(segment.name)
         return {

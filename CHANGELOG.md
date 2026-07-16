@@ -13,6 +13,9 @@ version identifier.
 - Open-source contribution, governance, conduct, security, and CI foundations.
 - Typed PIM YAML parsing, portable defaults, diagnostics, deterministic serialization,
   safe mapping resolution, and example-backed tests.
+- PIM-aware local directory mounting with config diagnostics, active file aliases,
+  config-backed variables, shortcuts, comment syntax, and canonical Markdown source.
+- PIM workbench identity and compact workspace/file status in the existing editor chrome.
 
 ## [0.1.0] - Unreleased
 

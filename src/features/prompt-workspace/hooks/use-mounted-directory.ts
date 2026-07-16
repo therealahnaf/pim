@@ -1,5 +1,13 @@
 import { useCallback, useMemo, useRef, useState } from "react"
 
+import {
+  findPimMappingsForPath,
+  parsePimConfig,
+  PIM_CONFIG_FILE,
+  type PimConfig,
+  type PimConfigDiagnostic,
+} from "../domain/pim-config"
+
 export type DirectoryEntryNode =
   | {
       kind: "directory"
@@ -27,6 +35,9 @@ interface ActiveFile {
   handle: FileSystemFileHandle
   savedContent: string
 }
+
+export type PimWorkspaceStatus =
+  "unmounted" | "ready" | "missing-config" | "invalid-config"
 
 interface DirectoryPickerWindow extends Window {
   showDirectoryPicker?: (options?: {
@@ -140,6 +151,33 @@ async function writeFile(handle: FileSystemFileHandle, content: string) {
   await writable.close()
 }
 
+async function inspectPimWorkspace(entries: DirectoryEntryNode[]) {
+  const configEntry = entries.find(
+    (entry) => entry.kind === "file" && entry.name === PIM_CONFIG_FILE
+  )
+  if (!configEntry || configEntry.kind !== "file") {
+    return {
+      status: "missing-config" as const,
+      config: null,
+      diagnostics: [] as PimConfigDiagnostic[],
+    }
+  }
+
+  const file = await configEntry.handle.getFile()
+  const parsed = parsePimConfig(await file.text())
+  return parsed.ok
+    ? {
+        status: "ready" as const,
+        config: parsed.config,
+        diagnostics: parsed.diagnostics,
+      }
+    : {
+        status: "invalid-config" as const,
+        config: null,
+        diagnostics: parsed.diagnostics,
+      }
+}
+
 export function useMountedDirectory(
   editorContent: string,
   onOpenContent: (content: string) => void
@@ -151,6 +189,12 @@ export function useMountedDirectory(
   const [isMounting, setIsMounting] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [pimConfig, setPimConfig] = useState<PimConfig | null>(null)
+  const [pimConfigDiagnostics, setPimConfigDiagnostics] = useState<
+    PimConfigDiagnostic[]
+  >([])
+  const [pimWorkspaceStatus, setPimWorkspaceStatus] =
+    useState<PimWorkspaceStatus>("unmounted")
   const directoryHandles = useRef(new Map<string, FileSystemDirectoryHandle>())
 
   const isSupported =
@@ -166,6 +210,17 @@ export function useMountedDirectory(
       return next
     })
   }, [])
+
+  const updatePimWorkspaceState = useCallback(
+    async (entries: DirectoryEntryNode[]) => {
+      const inspection = await inspectPimWorkspace(entries)
+      setPimWorkspaceStatus(inspection.status)
+      setPimConfig(inspection.config)
+      setPimConfigDiagnostics(inspection.diagnostics)
+      return inspection
+    },
+    []
+  )
 
   const refreshDirectory = useCallback(
     async (path = "") => {
@@ -191,6 +246,7 @@ export function useMountedDirectory(
                 : replaceDirectoryChildren(current.entries, path, entries),
           }
         })
+        if (path === "") await updatePimWorkspaceState(entries)
         return true
       } catch (nextError) {
         setError(errorMessage(nextError))
@@ -199,7 +255,7 @@ export function useMountedDirectory(
         setPathLoading(path, false)
       }
     },
-    [setPathLoading]
+    [setPathLoading, updatePimWorkspaceState]
   )
 
   const saveActiveFile = useCallback(async () => {
@@ -247,6 +303,7 @@ export function useMountedDirectory(
       setDirectory({ name: handle.name, handle, entries })
       setActiveFile(null)
       setSelectedDirectoryPath("")
+      await updatePimWorkspaceState(entries)
       return true
     } catch (nextError) {
       if (!isAbortError(nextError)) setError(errorMessage(nextError))
@@ -254,7 +311,7 @@ export function useMountedDirectory(
     } finally {
       setIsMounting(false)
     }
-  }, [saveActiveFile])
+  }, [saveActiveFile, updatePimWorkspaceState])
 
   const expandDirectory = useCallback(
     async (path: string) => {
@@ -340,6 +397,14 @@ export function useMountedDirectory(
 
   const clearError = useCallback(() => setError(null), [])
 
+  const activeMappings = useMemo(
+    () =>
+      pimConfig && activeFile
+        ? findPimMappingsForPath(pimConfig, activeFile.path)
+        : [],
+    [activeFile, pimConfig]
+  )
+
   return useMemo(
     () => ({
       directory,
@@ -351,6 +416,10 @@ export function useMountedDirectory(
       isSaving,
       isDirty,
       error,
+      pimConfig,
+      pimConfigDiagnostics,
+      pimWorkspaceStatus,
+      activeMappings,
       mountDirectory,
       refreshDirectory,
       expandDirectory,
@@ -374,6 +443,10 @@ export function useMountedDirectory(
       loadingPaths,
       mountDirectory,
       openFile,
+      pimConfig,
+      pimConfigDiagnostics,
+      pimWorkspaceStatus,
+      activeMappings,
       refreshDirectory,
       saveActiveFile,
       selectedDirectoryPath,

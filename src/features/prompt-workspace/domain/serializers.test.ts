@@ -61,6 +61,7 @@ describe("serializers", () => {
   it("round-trips a complete workspace through Markdown", () => {
     const workspace = {
       schemaVersion: 1 as const,
+      commentPrefix: "//",
       content: "<role>\nHello 🌍\n</role>",
       segmentLibrary: BUILT_IN_SEGMENTS,
       shortcuts: BUILT_IN_SHORTCUTS,

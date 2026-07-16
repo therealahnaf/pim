@@ -94,7 +94,11 @@ function removeQuotedMaterial(value: string) {
     .replace(/'[^'\n]*'/g, " ")
 }
 
-function instructionUnits(content: string, parsed: ParseResult) {
+function instructionUnits(
+  content: string,
+  parsed: ParseResult,
+  commentPrefix: string
+) {
   return parsed.segments.flatMap((segment) => {
     if (/examples?/i.test(segment.name)) return []
     const body = content.slice(
@@ -109,7 +113,7 @@ function instructionUnits(content: string, parsed: ParseResult) {
       }
       if (
         inFence ||
-        line.trimStart().startsWith("//") ||
+        line.trimStart().startsWith(commentPrefix) ||
         line.trimStart().startsWith(">")
       ) {
         return []
@@ -129,9 +133,10 @@ function instructionUnits(content: string, parsed: ParseResult) {
 
 export function detectDuplicateInstructions(
   content: string,
-  parsed: ParseResult
+  parsed: ParseResult,
+  commentPrefix = "//"
 ): DuplicateIssue[] {
-  const units = instructionUnits(content, parsed)
+  const units = instructionUnits(content, parsed, commentPrefix)
   const issues: DuplicateIssue[] = []
 
   for (let leftIndex = 0; leftIndex < units.length; leftIndex += 1) {

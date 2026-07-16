@@ -28,4 +28,15 @@ Keep this.
 Keep this.
 </role>`)
   })
+
+  it("uses a workspace-specific source comment prefix", () => {
+    const source = `;; source note
+## Role
+Keep this.
+// this is ordinary prompt text`
+
+    expect(compilePrompt(source, ";;")).toBe(`## Role
+Keep this.
+// this is ordinary prompt text`)
+  })
 })

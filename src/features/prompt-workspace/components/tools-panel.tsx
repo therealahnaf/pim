@@ -46,6 +46,7 @@ interface ToolsPanelProps {
   onRemoveVariable: (id: string) => void
   onSeparatorChange: (separator: SeparatorDefinition) => boolean
   onCopyFixRequest: (issues: PromptIssue[]) => void
+  isPimSource?: boolean
 }
 
 function formatNumber(value: number) {
@@ -69,6 +70,7 @@ export const ToolsPanel = memo(function ToolsPanel({
   onRemoveVariable,
   onSeparatorChange,
   onCopyFixRequest,
+  isPimSource = false,
 }: ToolsPanelProps) {
   const [isAddingVariable, setIsAddingVariable] = useState(false)
   const [variableName, setVariableName] = useState("")
@@ -245,9 +247,10 @@ export const ToolsPanel = memo(function ToolsPanel({
         <Separator />
 
         <div className="space-y-2">
-          <Label htmlFor={`${idPrefix}-separator`}>Separator</Label>
+          <Label htmlFor={`${idPrefix}-separator`}>Source boundaries</Label>
           <Select
             value={separator.id}
+            disabled={isPimSource}
             onValueChange={(value) => {
               if (!value) return
               const next =
@@ -270,6 +273,11 @@ export const ToolsPanel = memo(function ToolsPanel({
               ))}
             </SelectContent>
           </Select>
+          {isPimSource && (
+            <p className="text-[10px] text-muted-foreground">
+              pim/v0.1 source uses Markdown headings.
+            </p>
+          )}
         </div>
 
         <Separator />
