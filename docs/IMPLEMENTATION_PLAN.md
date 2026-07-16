@@ -459,24 +459,24 @@ All release acceptance criteria in the PRD and every original requirement have e
 
 ## 4. Requirements traceability
 
-| Original requirement | First complete phase | Manual evidence |
-| --- | --- | --- |
-| 1. Prewritten segments | Phase 2 | P2 steps 1–2 and fresh workspace check |
-| 2. Add segments with `+` | Phase 2 | P2 steps 1–2 |
-| 3. Drag to insert three lines | Phase 2 | P2 step 3 |
-| 4. Repeated segment counter | Phase 2 | P2 steps 4–5 |
-| 5. Move a segment by opening-line icon | Phase 3 | P3 steps 1–4 |
-| 6. Collapse a segment | Phase 3 | P3 steps 5–6 |
-| 7. `@` variable dropdown | Phase 4 | P4 steps 3–4 |
-| 8. Partial separator errors | Phase 5 | P1 steps 3–4; P5 steps 4–5 |
-| 9. Manual segment adds palette entry | Phase 2 | P1 step 2; P5 step 8 |
-| 10. Separator-start segment dropdown | Phase 5 | P5 steps 6–7 |
-| 11. Model shows context size | Phase 6 | P6 step 1 |
-| 12. Live token consumption | Phase 6 | P6 steps 2–6 |
-| 13. Python-compatible variables | Phase 4 | P4 steps 1–2 |
-| 14. Four-part separator behavior | Phase 5 | P5 steps 1–5 |
-| 15. Safe copy | Phase 7 | P7 steps 1–4 |
-| 16. Preview, Export, Import | Phase 7 | P7 steps 1 and 4–8 |
+| Original requirement                   | First complete phase | Manual evidence                        |
+| -------------------------------------- | -------------------- | -------------------------------------- |
+| 1. Prewritten segments                 | Phase 2              | P2 steps 1–2 and fresh workspace check |
+| 2. Add segments with `+`               | Phase 2              | P2 steps 1–2                           |
+| 3. Drag to insert three lines          | Phase 2              | P2 step 3                              |
+| 4. Repeated segment counter            | Phase 2              | P2 steps 4–5                           |
+| 5. Move a segment by opening-line icon | Phase 3              | P3 steps 1–4                           |
+| 6. Collapse a segment                  | Phase 3              | P3 steps 5–6                           |
+| 7. `@` variable dropdown               | Phase 4              | P4 steps 3–4                           |
+| 8. Partial separator errors            | Phase 5              | P1 steps 3–4; P5 steps 4–5             |
+| 9. Manual segment adds palette entry   | Phase 2              | P1 step 2; P5 step 8                   |
+| 10. Separator-start segment dropdown   | Phase 5              | P5 steps 6–7                           |
+| 11. Model shows context size           | Phase 6              | P6 step 1                              |
+| 12. Live token consumption             | Phase 6              | P6 steps 2–6                           |
+| 13. Python-compatible variables        | Phase 4              | P4 steps 1–2                           |
+| 14. Four-part separator behavior       | Phase 5              | P5 steps 1–5                           |
+| 15. Safe copy                          | Phase 7              | P7 steps 1–4                           |
+| 16. Preview, Export, Import            | Phase 7              | P7 steps 1 and 4–8                     |
 
 ## 5. Test strategy
 
@@ -517,18 +517,18 @@ All release acceptance criteria in the PRD and every original requirement have e
 
 ## 6. Risks and mitigations
 
-| Risk | Mitigation / earliest proof |
-| --- | --- |
-| Monaco gutter handles drift when scrolled, resized, zoomed, or folded. | Coordinate/overlay spike in Phase 1; listen to layout, scroll, model decoration, and font changes; retain keyboard fallback. |
-| Moving ranges corrupts offsets or Undo history. | Pure offset planner, one Monaco edit, exhaustive fixtures, and Phase 3 data-loss gate. |
-| Separator syntax collides with normal prompt content. | Full-line-only grammar, named presets, preview, and blocked structurally invalid migrations. |
-| Parser and visual library drift. | Canonical-text architecture; all projections rebuilt from the parser. |
-| Tokenizer blocks typing or returns stale counts. | Lazy Web Worker, revision IDs, cancellation, golden fixtures, and threshold performance checks. |
-| Model context metadata becomes stale. | Versioned registry with source/review date; no silent runtime guessing. |
-| “Universal escaping” changes prompt meaning. | Name the top action as JSON/JavaScript escaped copy, escape only what that grammar requires, and keep raw/Python serializers explicitly separate with round-trip tests. |
-| Markdown cannot round-trip all settings from visible prompt text alone. | Store versioned workspace metadata in a hidden HTML comment and validate it before replacing current state. |
-| Folding identity is unstable after edits. | Reconcile by decoration-tracked ranges/name occurrence; safely unfold when identity is uncertain. |
-| Import or persistence causes data loss. | Parse/validate workspace metadata before replacement, import visible content as the safe fallback, and cap file size. |
+| Risk                                                                    | Mitigation / earliest proof                                                                                                                                             |
+| ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Monaco gutter handles drift when scrolled, resized, zoomed, or folded.  | Coordinate/overlay spike in Phase 1; listen to layout, scroll, model decoration, and font changes; retain keyboard fallback.                                            |
+| Moving ranges corrupts offsets or Undo history.                         | Pure offset planner, one Monaco edit, exhaustive fixtures, and Phase 3 data-loss gate.                                                                                  |
+| Separator syntax collides with normal prompt content.                   | Full-line-only grammar, named presets, preview, and blocked structurally invalid migrations.                                                                            |
+| Parser and visual library drift.                                        | Canonical-text architecture; all projections rebuilt from the parser.                                                                                                   |
+| Tokenizer blocks typing or returns stale counts.                        | Lazy Web Worker, revision IDs, cancellation, golden fixtures, and threshold performance checks.                                                                         |
+| Model context metadata becomes stale.                                   | Versioned registry with source/review date; no silent runtime guessing.                                                                                                 |
+| “Universal escaping” changes prompt meaning.                            | Name the top action as JSON/JavaScript escaped copy, escape only what that grammar requires, and keep raw/Python serializers explicitly separate with round-trip tests. |
+| Markdown cannot round-trip all settings from visible prompt text alone. | Store versioned workspace metadata in a hidden HTML comment and validate it before replacing current state.                                                             |
+| Folding identity is unstable after edits.                               | Reconcile by decoration-tracked ranges/name occurrence; safely unfold when identity is uncertain.                                                                       |
+| Import or persistence causes data loss.                                 | Parse/validate workspace metadata before replacement, import visible content as the safe fallback, and cap file size.                                                   |
 
 ## 7. Phase handoff checklist
 

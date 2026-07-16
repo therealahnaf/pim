@@ -176,9 +176,7 @@ The canonical HTML-style preset is:
 and produces:
 
 ```html
-<role>
-BODY
-</role>
+<role> BODY </role>
 ```
 
 The initial named presets are HTML, Mustache (`{{#role}}…{{/role}}`), and square brackets (`[[role]]…[[/role]]`).
@@ -441,18 +439,18 @@ All structural UI actions compile to Monaco text edits. After the edit, the same
 
 The plan proceeds with these explicit decisions so implementation is not blocked:
 
-| Topic | Conflict or ambiguity | Decision used by this PRD |
-| --- | --- | --- |
-| HTML closing separator | The written four-part example yields `<role>…<role/>`, while the mock shows `</role>`. | Use conventional `<role>…</role>`: `closeStart = "</"`, `closeEnd = ">"`. A custom preset can reproduce `<role/>` if deliberately wanted. |
-| Three-line insertion vs “empty segment” error | A new drop intentionally has a blank middle line. | Empty or invalid **name** is an error; an empty body is allowed and may be a hint. |
-| Duplicate counters | Whether the first occurrence is unnumbered was unspecified. | Every palette drop uses `_1`, `_2`, `_3`, starting at 1. Manual unnumbered blocks remain valid. |
-| Segment naming characters | Built-in mock labels use spaces/hyphens, while serialized rules were not defined. | Separate display labels from serialized names; names allow letters, digits, `_`, and `-`, but start with a letter. |
-| Top copy escaping | No single escaping scheme is correct for JSON, Markdown, and Python. | Follow the written requirement with an explicit JSON/JavaScript escaped-string top action. Raw, f-string, and docstring copies remain separately named so their behavior is predictable. |
-| “Import everything” vs Markdown-only export | Markdown prompt text alone cannot restore unused variables, model, or library. | Embed validated, versioned workspace metadata in an HTML comment at the top of the `.md`; the visible prompt remains ordinary Markdown text. |
-| Variable output | Variable values and preview substitution were not specified. | Store names and insert literal `@name`; no value substitution in v1. |
-| Separator matching | Inline prompt content may legitimately contain HTML-like text. | Only full delimiter lines are structural. |
-| Segment nesting | Moving and folding nested blocks was not specified. | Top-level segments only in v1; nesting produces a diagnostic. |
-| Model source | Provider and model list were not specified; the mock value appears illustrative. | Use a versioned local registry containing only models with supported exact tokenizers. |
+| Topic                                         | Conflict or ambiguity                                                                  | Decision used by this PRD                                                                                                                                                                |
+| --------------------------------------------- | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| HTML closing separator                        | The written four-part example yields `<role>…<role/>`, while the mock shows `</role>`. | Use conventional `<role>…</role>`: `closeStart = "</"`, `closeEnd = ">"`. A custom preset can reproduce `<role/>` if deliberately wanted.                                                |
+| Three-line insertion vs “empty segment” error | A new drop intentionally has a blank middle line.                                      | Empty or invalid **name** is an error; an empty body is allowed and may be a hint.                                                                                                       |
+| Duplicate counters                            | Whether the first occurrence is unnumbered was unspecified.                            | Every palette drop uses `_1`, `_2`, `_3`, starting at 1. Manual unnumbered blocks remain valid.                                                                                          |
+| Segment naming characters                     | Built-in mock labels use spaces/hyphens, while serialized rules were not defined.      | Separate display labels from serialized names; names allow letters, digits, `_`, and `-`, but start with a letter.                                                                       |
+| Top copy escaping                             | No single escaping scheme is correct for JSON, Markdown, and Python.                   | Follow the written requirement with an explicit JSON/JavaScript escaped-string top action. Raw, f-string, and docstring copies remain separately named so their behavior is predictable. |
+| “Import everything” vs Markdown-only export   | Markdown prompt text alone cannot restore unused variables, model, or library.         | Embed validated, versioned workspace metadata in an HTML comment at the top of the `.md`; the visible prompt remains ordinary Markdown text.                                             |
+| Variable output                               | Variable values and preview substitution were not specified.                           | Store names and insert literal `@name`; no value substitution in v1.                                                                                                                     |
+| Separator matching                            | Inline prompt content may legitimately contain HTML-like text.                         | Only full delimiter lines are structural.                                                                                                                                                |
+| Segment nesting                               | Moving and folding nested blocks was not specified.                                    | Top-level segments only in v1; nesting produces a diagnostic.                                                                                                                            |
+| Model source                                  | Provider and model list were not specified; the mock value appears illustrative.       | Use a versioned local registry containing only models with supported exact tokenizers.                                                                                                   |
 
 ## 12. Release acceptance
 

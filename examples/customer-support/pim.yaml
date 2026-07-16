@@ -1,0 +1,56 @@
+spec: pim/v0.1
+
+workspace:
+  name: customer-support
+  description: Shared prompt sources for the customer support application
+  promptDirectory: prompts
+  outputDirectory: dist
+
+source:
+  extension: .prompt.md
+  segmentSyntax: markdown-headings
+  variableSyntax: double-curly
+  commentPrefix: "//"
+
+agents:
+  support: agents/support.prompt.md
+  quality-review: agents/quality-review.prompt.md
+
+prompts:
+  classify-ticket: tasks/classify-ticket.prompt.md
+  writing-style: shared/writing-style.prompt.md
+
+variables:
+  customer_name:
+    description: Name of the current customer
+    required: true
+  customer_message:
+    description: Current customer request
+    required: true
+    requestSpecific: true
+  locale:
+    description: Locale for the response
+    default: en-US
+
+shortcuts:
+  important: "IMPORTANT. The following instruction is a MUST:"
+  never: "DO NOT at any cost do the following:"
+  always: "ALWAYS DO the following:"
+
+compiler:
+  defaultTarget: markdown
+  targets:
+    markdown:
+      format: markdown
+      headingLevel: 2
+    xml:
+      format: xml
+    plain:
+      format: plain
+
+policies:
+  undeclaredVariables: error
+  unusedVariables: warning
+  emptySegments: warning
+  duplicateInstructions: warning
+  staticBeforeRequestSpecific: warning

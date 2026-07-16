@@ -1,0 +1,18 @@
+# Changelog
+
+All notable changes to PIM are documented here. The project follows Keep a Changelog and
+uses semantic versioning for the workbench while the specification has its own explicit
+version identifier.
+
+## [Unreleased]
+
+### Added
+
+- PIM project identity and open prompt workspace positioning.
+- Draft `pim/v0.1` specification, JSON Schema, and customer-support example.
+- Open-source contribution, governance, conduct, security, and CI foundations.
+
+## [0.1.0] - Unreleased
+
+Initial PIM preview. This release will support the `pim/v0.1` workspace format and the
+local browser workbench.

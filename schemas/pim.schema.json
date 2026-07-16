@@ -1,0 +1,230 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PIM Open Prompt Workspace",
+  "description": "Configuration for a pim/v0.1 prompt workspace.",
+  "type": "object",
+  "required": ["spec", "workspace"],
+  "additionalProperties": false,
+  "properties": {
+    "spec": {
+      "const": "pim/v0.1"
+    },
+    "workspace": {
+      "$ref": "#/$defs/workspace"
+    },
+    "source": {
+      "$ref": "#/$defs/source"
+    },
+    "agents": {
+      "$ref": "#/$defs/mappings"
+    },
+    "prompts": {
+      "$ref": "#/$defs/mappings"
+    },
+    "variables": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/variable"
+      }
+    },
+    "shortcuts": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/name"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "compiler": {
+      "$ref": "#/$defs/compiler"
+    },
+    "policies": {
+      "$ref": "#/$defs/policies"
+    }
+  },
+  "$defs": {
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(?:[-_][a-z0-9]+)*$"
+    },
+    "relativeDirectory": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))[^\\\\]+$"
+    },
+    "promptPath": {
+      "type": "string",
+      "minLength": 11,
+      "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))[^\\\\]+\\.prompt\\.md$"
+    },
+    "workspace": {
+      "type": "object",
+      "required": ["name"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        },
+        "promptDirectory": {
+          "$ref": "#/$defs/relativeDirectory",
+          "default": "prompts"
+        },
+        "outputDirectory": {
+          "$ref": "#/$defs/relativeDirectory",
+          "default": "dist"
+        }
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "extension": {
+          "const": ".prompt.md",
+          "default": ".prompt.md"
+        },
+        "segmentSyntax": {
+          "const": "markdown-headings",
+          "default": "markdown-headings"
+        },
+        "variableSyntax": {
+          "const": "double-curly",
+          "default": "double-curly"
+        },
+        "commentPrefix": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8,
+          "default": "//"
+        }
+      }
+    },
+    "mappings": {
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/$defs/name"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/promptPath"
+      }
+    },
+    "variable": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "type": "string",
+          "minLength": 1
+        },
+        "required": {
+          "type": "boolean",
+          "default": false
+        },
+        "requestSpecific": {
+          "type": "boolean",
+          "default": false
+        },
+        "default": {
+          "type": ["string", "number", "boolean", "null"]
+        }
+      }
+    },
+    "compilerTarget": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["format"],
+          "additionalProperties": false,
+          "properties": {
+            "format": {
+              "const": "markdown"
+            },
+            "headingLevel": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 6,
+              "default": 2
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["format"],
+          "additionalProperties": false,
+          "properties": {
+            "format": {
+              "const": "xml"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["format"],
+          "additionalProperties": false,
+          "properties": {
+            "format": {
+              "const": "plain"
+            }
+          }
+        }
+      ]
+    },
+    "compiler": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "defaultTarget": {
+          "$ref": "#/$defs/name"
+        },
+        "targets": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "$ref": "#/$defs/name"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/compilerTarget"
+          }
+        }
+      }
+    },
+    "severity": {
+      "enum": ["off", "warning", "error"]
+    },
+    "policies": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "undeclaredVariables": {
+          "$ref": "#/$defs/severity",
+          "default": "error"
+        },
+        "unusedVariables": {
+          "$ref": "#/$defs/severity",
+          "default": "warning"
+        },
+        "emptySegments": {
+          "$ref": "#/$defs/severity",
+          "default": "warning"
+        },
+        "duplicateInstructions": {
+          "$ref": "#/$defs/severity",
+          "default": "warning"
+        },
+        "staticBeforeRequestSpecific": {
+          "$ref": "#/$defs/severity",
+          "default": "warning"
+        }
+      }
+    }
+  }
+}
