@@ -93,10 +93,10 @@ export const ToolsPanel = memo(function ToolsPanel({
 
   return (
     <section
-      className="flex h-full min-h-0 flex-col bg-card"
+      className="flex h-full min-h-0 flex-col bg-sidebar text-sidebar-foreground"
       aria-labelledby={`${idPrefix}-tools-title`}
     >
-      <div className="flex h-12 shrink-0 items-center border-b px-4">
+      <div className="flex h-12 shrink-0 items-center border-b border-sidebar-border px-3">
         <div>
           <h2 id={`${idPrefix}-tools-title`} className="text-sm font-medium">
             Tools

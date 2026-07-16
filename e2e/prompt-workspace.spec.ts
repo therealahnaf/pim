@@ -35,6 +35,113 @@ async function editorBackgroundMatchesCss(page: Page) {
   })
 }
 
+async function installMockDirectoryPicker(page: Page) {
+  await page.addInitScript(() => {
+    type MockFileNode = { kind: "file"; name: string; content: string }
+    type MockDirectoryNode = {
+      kind: "directory"
+      name: string
+      children: Map<string, MockNode>
+    }
+    type MockNode = MockFileNode | MockDirectoryNode
+
+    const promptFile: MockFileNode = {
+      kind: "file",
+      name: "prompt.md",
+      content: "<role>\nMounted prompt\n</role>",
+    }
+    const root: MockDirectoryNode = {
+      kind: "directory",
+      name: "workspace",
+      children: new Map([
+        ["prompt.md", promptFile],
+        [
+          "prompts",
+          {
+            kind: "directory",
+            name: "prompts",
+            children: new Map(),
+          },
+        ],
+      ]),
+    }
+
+    const fileHandle = (node: MockFileNode): FileSystemFileHandle =>
+      ({
+        kind: "file",
+        name: node.name,
+        getFile: async () => new File([node.content], node.name),
+        createWritable: async () => ({
+          write: async (content: FileSystemWriteChunkType) => {
+            node.content = String(content)
+          },
+          close: async () => undefined,
+        }),
+        isSameEntry: async () => false,
+      }) as FileSystemFileHandle
+
+    const directoryHandle = (
+      node: MockDirectoryNode
+    ): FileSystemDirectoryHandle => {
+      const handle = {
+        kind: "directory" as const,
+        name: node.name,
+        async *entries() {
+          for (const [name, child] of node.children) {
+            yield [
+              name,
+              child.kind === "directory"
+                ? directoryHandle(child)
+                : fileHandle(child),
+            ] as const
+          }
+        },
+        async getFileHandle(name: string, options?: { create?: boolean }) {
+          const existing = node.children.get(name)
+          if (existing?.kind === "file") return fileHandle(existing)
+          if (!options?.create) {
+            throw new DOMException("Missing", "NotFoundError")
+          }
+          const child: MockFileNode = { kind: "file", name, content: "" }
+          node.children.set(name, child)
+          return fileHandle(child)
+        },
+        async getDirectoryHandle(name: string, options?: { create?: boolean }) {
+          const existing = node.children.get(name)
+          if (existing?.kind === "directory") return directoryHandle(existing)
+          if (!options?.create) {
+            throw new DOMException("Missing", "NotFoundError")
+          }
+          const child: MockDirectoryNode = {
+            kind: "directory",
+            name,
+            children: new Map(),
+          }
+          node.children.set(name, child)
+          return directoryHandle(child)
+        },
+        isSameEntry: async () => false,
+      }
+      return handle as FileSystemDirectoryHandle
+    }
+
+    Object.defineProperty(window, "showDirectoryPicker", {
+      configurable: true,
+      value: async () => directoryHandle(root),
+    })
+    Object.defineProperty(window, "__promptCompilerMockFs", {
+      configurable: true,
+      value: {
+        fileContent: (name: string) => {
+          const node = root.children.get(name)
+          return node?.kind === "file" ? node.content : null
+        },
+        entryNames: () => Array.from(root.children.keys()).sort(),
+      },
+    })
+  })
+}
+
 test("defaults to dark theme and persists the header toggle", async ({
   page,
 }) => {
@@ -89,6 +196,72 @@ test("renders the workspace and creates a custom segment", async ({ page }) => {
   await expect(
     page.getByRole("button", { name: "Audience Profile", exact: true })
   ).toBeVisible()
+})
+
+test("mounts a directory and edits, saves, and creates prompt files", async ({
+  page,
+}) => {
+  await installMockDirectoryPicker(page)
+  await page.goto("/")
+
+  await page
+    .getByRole("button", { name: "Mount directory", exact: true })
+    .first()
+    .click()
+  await expect(
+    page.getByText("workspace", { exact: true }).first()
+  ).toBeVisible()
+  await page.getByRole("button", { name: "prompt.md", exact: true }).click()
+  await expect(page.getByTestId("prompt-editor-drop")).toContainText(
+    "Mounted prompt"
+  )
+
+  await replaceEditorContent(page, "<role>\nSaved from the IDE\n</role>")
+  const saveFile = page
+    .getByRole("button", { name: "Save active file" })
+    .first()
+  await expect(saveFile).toBeEnabled()
+  await saveFile.click()
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        (
+          window as Window & {
+            __promptCompilerMockFs: {
+              fileContent: (name: string) => string | null
+            }
+          }
+        ).__promptCompilerMockFs.fileContent("prompt.md")
+      )
+    )
+    .toContain("Saved from the IDE")
+
+  await page.getByRole("button", { name: "New file" }).click()
+  await page
+    .getByRole("textbox", { name: "New file name" })
+    .fill("guardrails.md")
+  await page.getByRole("button", { name: "Create file" }).click()
+  await expect(
+    page.getByRole("button", { name: "guardrails.md", exact: true })
+  ).toBeVisible()
+
+  await page.getByRole("button", { name: "New folder" }).click()
+  await page
+    .getByRole("textbox", { name: "New directory name" })
+    .fill("archive")
+  await page.getByRole("button", { name: "Create directory" }).click()
+  await expect(
+    page.getByRole("button", { name: "archive", exact: true })
+  ).toBeVisible()
+  expect(
+    await page.evaluate(() =>
+      (
+        window as Window & {
+          __promptCompilerMockFs: { entryNames: () => string[] }
+        }
+      ).__promptCompilerMockFs.entryNames()
+    )
+  ).toEqual(["archive", "guardrails.md", "prompt.md", "prompts"])
 })
 
 test("opens a preview with the final prompt", async ({ page }) => {
@@ -279,9 +452,11 @@ test("shows cache and live segment token guidance while excluding comments", asy
   await expect(page.locator(".cache-friendly-boundary-marker")).toHaveCount(1)
   await expect(page.locator(".cache-friendly-prefix-text")).toHaveCount(0)
 
-  await expect(page.getByText(/\d+ cache-friendly tokens/)).toBeVisible()
+  await expect(
+    page.getByText(/\d+ (?:cached|cache-friendly) tokens/)
+  ).toBeVisible()
   const contextBar = page.getByRole("progressbar", {
-    name: /context used; \d+ cache-friendly tokens/,
+    name: /context used; \d+ (?:cached|cache-friendly) tokens/,
   })
   await expect(contextBar).toBeVisible()
   const cacheColor = await page

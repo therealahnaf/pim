@@ -57,7 +57,7 @@ export const ShortcutSection = memo(function ShortcutSection({
 
   return (
     <section
-      className="mt-4 border-t pt-3"
+      className="mt-3 border-t border-sidebar-border pt-3"
       aria-labelledby={`${idPrefix}-shortcuts-title`}
     >
       <div className="mb-2 flex items-center justify-between">
@@ -68,7 +68,7 @@ export const ShortcutSection = memo(function ShortcutSection({
           >
             Shortcuts
           </h3>
-          <p className="text-[10px] text-muted-foreground">
+          <p className="text-[10px] text-sidebar-foreground/60">
             Type \ in the editor
           </p>
         </div>
@@ -83,11 +83,11 @@ export const ShortcutSection = memo(function ShortcutSection({
         </Button>
       </div>
 
-      <ul className="space-y-1.5">
+      <ul className="space-y-0.5">
         {shortcuts.map((shortcut) => (
           <li
             key={shortcut.id}
-            className="flex items-start border bg-background text-[11px] leading-4"
+            className="group/shortcut flex items-start border border-transparent text-[11px] leading-4 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
             title={shortcut.text}
           >
             <span className="min-w-0 flex-1 px-2 py-1.5">{shortcut.text}</span>
@@ -95,7 +95,7 @@ export const ShortcutSection = memo(function ShortcutSection({
               type="button"
               variant="ghost"
               size="icon-xs"
-              className="size-7 shrink-0 rounded-none border-l text-muted-foreground hover:text-foreground"
+              className="size-7 shrink-0 text-sidebar-foreground/45 opacity-0 group-focus-within/shortcut:opacity-100 group-hover/shortcut:opacity-100 hover:text-sidebar-foreground"
               aria-label={`Remove ${shortcut.text} shortcut`}
               title="Remove shortcut"
               onClick={() => onRemoveShortcut(shortcut.id)}

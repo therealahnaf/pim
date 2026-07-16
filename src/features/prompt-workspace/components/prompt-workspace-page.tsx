@@ -1,4 +1,12 @@
-import { lazy, Suspense, useCallback, useMemo, useRef, useState } from "react"
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react"
 import {
   DndContext,
   PointerSensor,
@@ -18,6 +26,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet"
+import { Sidebar, SidebarProvider } from "@/components/ui/sidebar"
 
 import { findCacheFriendlyPrefix } from "../domain/cache-analysis"
 import { compilePrompt, compileSegment } from "../domain/compiler"
@@ -28,10 +37,12 @@ import { parsePrompt } from "../domain/parser"
 import { getProviderPreset } from "../domain/provider-presets"
 import type { PromptWorkspace, SeparatorDefinition } from "../domain/types"
 import { useTokenCounts } from "../hooks/use-token-count"
+import { useMountedDirectory } from "../hooks/use-mounted-directory"
 import { useWorkspaceFileActions } from "../hooks/use-workspace-file-actions"
 import { useWorkspaceStore } from "../state/workspace-store"
 import { PreviewDialog } from "./preview-dialog"
 import type { PromptEditorHandle } from "./prompt-editor"
+import { RightWorkspacePanel } from "./right-workspace-panel"
 import { SegmentPanel } from "./segment-panel"
 import { ToolsPanel } from "./tools-panel"
 import { WorkspaceHeader } from "./workspace-header"
@@ -188,6 +199,25 @@ export function PromptWorkspacePage() {
     replaceWorkspace,
     importPlainContent,
   })
+  const mountedDirectory = useMountedDirectory(content, setContent)
+  const mountedActiveFile = mountedDirectory.activeFile
+  const saveMountedFile = mountedDirectory.saveActiveFile
+
+  useEffect(() => {
+    const handleSaveShortcut = (event: KeyboardEvent) => {
+      if (
+        !mountedActiveFile ||
+        event.key.toLocaleLowerCase() !== "s" ||
+        (!event.ctrlKey && !event.metaKey)
+      ) {
+        return
+      }
+      event.preventDefault()
+      void saveMountedFile()
+    }
+    window.addEventListener("keydown", handleSaveShortcut)
+    return () => window.removeEventListener("keydown", handleSaveShortcut)
+  }, [mountedActiveFile, saveMountedFile])
 
   const handleSeparatorChange = useCallback(
     (next: SeparatorDefinition) => changeSeparator(next),
@@ -270,8 +300,12 @@ export function PromptWorkspacePage() {
           onDragEnd={handleDragEnd}
           onDragCancel={handleDragCancel}
         >
-          <div className="grid min-h-0 flex-1 grid-cols-1 lg:grid-cols-[15rem_minmax(0,1fr)_17rem]">
-            <aside className="hidden min-h-0 border-r lg:block">
+          <SidebarProvider className="h-full min-h-0 flex-1 bg-background">
+            <Sidebar
+              collapsible="none"
+              className="hidden w-60 shrink-0 border-r border-sidebar-border lg:flex"
+              aria-label="Prompt library sidebar"
+            >
               <SegmentPanel
                 segments={segmentLibrary}
                 shortcuts={shortcuts}
@@ -281,9 +315,9 @@ export function PromptWorkspacePage() {
                 onRemoveShortcut={removeShortcut}
                 sourcePrefix="desktop"
               />
-            </aside>
+            </Sidebar>
 
-            <main className="min-h-0 min-w-0 bg-background">
+            <main className="min-h-0 min-w-0 flex-1 bg-background">
               <Suspense
                 fallback={
                   <div
@@ -313,74 +347,89 @@ export function PromptWorkspacePage() {
               </Suspense>
             </main>
 
-            <aside className="hidden min-h-0 border-l lg:block">
-              <ToolsPanel
+            <Sidebar
+              side="right"
+              collapsible="none"
+              className="hidden w-72 shrink-0 border-l border-sidebar-border lg:flex"
+              aria-label="Workspace tools sidebar"
+            >
+              <RightWorkspacePanel
+                controller={mountedDirectory}
                 idPrefix="desktop"
-                model={model}
-                providerId={selectedProviderId}
-                tokenCount={tokenCount}
-                cacheFriendlyTokenCount={cacheFriendlyTokenCount}
-                isCounting={isCounting}
-                isTokenEstimate={tokenCountsAreEstimates}
-                variables={variables}
-                separator={separator}
-                issues={issues}
-                onModelChange={setSelectedModel}
-                onProviderChange={setProvider}
-                onAddVariable={addVariable}
-                onRemoveVariable={removeVariable}
-                onSeparatorChange={handleSeparatorChange}
-                onCopyFixRequest={handleCopyFixRequest}
-              />
-            </aside>
-          </div>
+              >
+                <ToolsPanel
+                  idPrefix="desktop"
+                  model={model}
+                  providerId={selectedProviderId}
+                  tokenCount={tokenCount}
+                  cacheFriendlyTokenCount={cacheFriendlyTokenCount}
+                  isCounting={isCounting}
+                  isTokenEstimate={tokenCountsAreEstimates}
+                  variables={variables}
+                  separator={separator}
+                  issues={issues}
+                  onModelChange={setSelectedModel}
+                  onProviderChange={setProvider}
+                  onAddVariable={addVariable}
+                  onRemoveVariable={removeVariable}
+                  onSeparatorChange={handleSeparatorChange}
+                  onCopyFixRequest={handleCopyFixRequest}
+                />
+              </RightWorkspacePanel>
+            </Sidebar>
 
-          <Sheet open={segmentsOpen} onOpenChange={setSegmentsOpen}>
-            <SheetContent side="left" className="w-72 p-0">
-              <SheetHeader className="sr-only">
-                <SheetTitle>Segments</SheetTitle>
-                <SheetDescription>Prompt segment library</SheetDescription>
-              </SheetHeader>
-              <SegmentPanel
-                segments={segmentLibrary}
-                shortcuts={shortcuts}
-                onAddSegment={addSegment}
-                onRemoveSegment={removeSegment}
-                onAddShortcut={addShortcut}
-                onRemoveShortcut={removeShortcut}
-                sourcePrefix="mobile"
-              />
-            </SheetContent>
-          </Sheet>
+            <Sheet open={segmentsOpen} onOpenChange={setSegmentsOpen}>
+              <SheetContent side="left" className="w-72 p-0">
+                <SheetHeader className="sr-only">
+                  <SheetTitle>Segments</SheetTitle>
+                  <SheetDescription>Prompt segment library</SheetDescription>
+                </SheetHeader>
+                <SegmentPanel
+                  segments={segmentLibrary}
+                  shortcuts={shortcuts}
+                  onAddSegment={addSegment}
+                  onRemoveSegment={removeSegment}
+                  onAddShortcut={addShortcut}
+                  onRemoveShortcut={removeShortcut}
+                  sourcePrefix="mobile"
+                />
+              </SheetContent>
+            </Sheet>
 
-          <Sheet open={toolsOpen} onOpenChange={setToolsOpen}>
-            <SheetContent side="right" className="w-80 p-0">
-              <SheetHeader className="sr-only">
-                <SheetTitle>Tools</SheetTitle>
-                <SheetDescription>
-                  Model, variables, and separator controls
-                </SheetDescription>
-              </SheetHeader>
-              <ToolsPanel
-                idPrefix="mobile"
-                model={model}
-                providerId={selectedProviderId}
-                tokenCount={tokenCount}
-                cacheFriendlyTokenCount={cacheFriendlyTokenCount}
-                isCounting={isCounting}
-                isTokenEstimate={tokenCountsAreEstimates}
-                variables={variables}
-                separator={separator}
-                issues={issues}
-                onModelChange={setSelectedModel}
-                onProviderChange={setProvider}
-                onAddVariable={addVariable}
-                onRemoveVariable={removeVariable}
-                onSeparatorChange={handleSeparatorChange}
-                onCopyFixRequest={handleCopyFixRequest}
-              />
-            </SheetContent>
-          </Sheet>
+            <Sheet open={toolsOpen} onOpenChange={setToolsOpen}>
+              <SheetContent side="right" className="w-80 p-0">
+                <SheetHeader className="sr-only">
+                  <SheetTitle>Files and tools</SheetTitle>
+                  <SheetDescription>
+                    Directory explorer, model, variables, and separator controls
+                  </SheetDescription>
+                </SheetHeader>
+                <RightWorkspacePanel
+                  controller={mountedDirectory}
+                  idPrefix="mobile"
+                >
+                  <ToolsPanel
+                    idPrefix="mobile"
+                    model={model}
+                    providerId={selectedProviderId}
+                    tokenCount={tokenCount}
+                    cacheFriendlyTokenCount={cacheFriendlyTokenCount}
+                    isCounting={isCounting}
+                    isTokenEstimate={tokenCountsAreEstimates}
+                    variables={variables}
+                    separator={separator}
+                    issues={issues}
+                    onModelChange={setSelectedModel}
+                    onProviderChange={setProvider}
+                    onAddVariable={addVariable}
+                    onRemoveVariable={removeVariable}
+                    onSeparatorChange={handleSeparatorChange}
+                    onCopyFixRequest={handleCopyFixRequest}
+                  />
+                </RightWorkspacePanel>
+              </SheetContent>
+            </Sheet>
+          </SidebarProvider>
         </DndContext>
 
         <PreviewDialog

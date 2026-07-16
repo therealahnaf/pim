@@ -15,10 +15,12 @@ describe("ContextUsage", () => {
       />
     )
 
-    expect(screen.getByText("60 cache-friendly tokens")).toBeInTheDocument()
+    expect(
+      screen.getByText(/60 (?:cached|cache-friendly) tokens/)
+    ).toBeInTheDocument()
     expect(
       screen.getByRole("progressbar", {
-        name: "10.0% context used; 60 cache-friendly tokens",
+        name: /10\.0% context used; 60 (?:cached|cache-friendly) tokens/,
       })
     ).toBeInTheDocument()
     expect(screen.getByTestId("cache-friendly-context")).toHaveStyle({
@@ -41,7 +43,7 @@ describe("ContextUsage", () => {
     )
 
     expect(
-      screen.getByText("60 cache-friendly tokens estimate")
+      screen.getByText(/60 (?:cached|cache-friendly) tokens estimate/)
     ).toBeInTheDocument()
     expect(
       screen.getByText(/900 remaining .* 10\.00% used estimate/)

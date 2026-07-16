@@ -1,7 +1,7 @@
 import { memo, useCallback, useRef, useState } from "react"
 import { useDraggable } from "@dnd-kit/core"
 import { CSS } from "@dnd-kit/utilities"
-import { Check, Plus, X } from "lucide-react"
+import { Check, GripVertical, Plus, X } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -32,7 +32,7 @@ const DraggableSegment = memo(function DraggableSegment({
   return (
     <div
       ref={setNodeRef}
-      className="flex min-w-0 border bg-background"
+      className="group/segment flex min-w-0 items-center border border-transparent text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
       style={{
         transform: CSS.Translate.toString(transform),
         opacity: isDragging ? 0.45 : 1,
@@ -42,11 +42,12 @@ const DraggableSegment = memo(function DraggableSegment({
         type="button"
         variant="ghost"
         size="xs"
-        className="min-w-0 flex-1 touch-none justify-start overflow-hidden rounded-none px-2"
+        className="h-8 min-w-0 flex-1 touch-none justify-start overflow-hidden px-2 font-normal"
         title={`Drag ${segment.label} into the prompt`}
         {...listeners}
         {...attributes}
       >
+        <GripVertical className="size-3 text-sidebar-foreground/45" />
         <span className="truncate">{segment.label}</span>
       </Button>
       {removable && (
@@ -54,7 +55,7 @@ const DraggableSegment = memo(function DraggableSegment({
           type="button"
           variant="ghost"
           size="icon-xs"
-          className="size-7 shrink-0 rounded-none border-l text-muted-foreground hover:text-foreground"
+          className="size-7 shrink-0 text-sidebar-foreground/45 opacity-0 group-focus-within/segment:opacity-100 group-hover/segment:opacity-100 hover:text-sidebar-foreground"
           aria-label={`Remove ${segment.label} segment`}
           title={`Remove ${segment.label}`}
           onClick={() => onRemove(segment.id)}
@@ -120,10 +121,10 @@ export const SegmentPanel = memo(function SegmentPanel({
 
   return (
     <section
-      className="flex h-full min-h-0 flex-col bg-card"
+      className="flex h-full min-h-0 flex-col bg-sidebar text-sidebar-foreground"
       aria-labelledby={`${sourcePrefix}-segments-title`}
     >
-      <div className="flex h-12 shrink-0 items-center justify-between border-b px-4">
+      <div className="flex h-12 shrink-0 items-center justify-between border-b border-sidebar-border px-3">
         <div>
           <h2
             id={`${sourcePrefix}-segments-title`}
@@ -131,7 +132,7 @@ export const SegmentPanel = memo(function SegmentPanel({
           >
             Segments
           </h2>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-[10px] text-sidebar-foreground/60">
             Drag blocks into the editor
           </p>
         </div>
@@ -146,8 +147,11 @@ export const SegmentPanel = memo(function SegmentPanel({
         </Button>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto p-3">
-        <div className="grid grid-cols-2 gap-2">
+      <div className="min-h-0 flex-1 overflow-y-auto p-2">
+        <div className="mb-1 flex h-7 items-center px-2 text-[10px] font-medium tracking-wide text-sidebar-foreground/55 uppercase">
+          Prompt blocks
+        </div>
+        <div className="flex flex-col gap-0.5">
           {segments.map((segment) => (
             <DraggableSegment
               key={segment.id}
@@ -158,7 +162,7 @@ export const SegmentPanel = memo(function SegmentPanel({
           ))}
 
           {isAdding && (
-            <div className="col-span-2 border bg-background p-2">
+            <div className="border border-sidebar-border bg-background p-2">
               <div className="flex gap-1">
                 <Input
                   autoFocus
