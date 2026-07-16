@@ -35,7 +35,7 @@ export function ContextUsage({
       </div>
       <div
         role="progressbar"
-        aria-label={`${usedPercentage.toFixed(1)}% context used; ${formatNumber(cacheFriendly)} cache-friendly tokens`}
+        aria-label={`${usedPercentage.toFixed(1)}% context used; ${formatNumber(cacheFriendly)} cached tokens`}
         aria-valuemin={0}
         aria-valuemax={contextWindow}
         aria-valuenow={used}
@@ -66,7 +66,7 @@ export function ContextUsage({
             style={{ background: "var(--cache-friendly)" }}
             aria-hidden="true"
           />
-          {formatNumber(cacheFriendly)} cache-friendly tokens
+          {formatNumber(cacheFriendly)} cached tokens
           {isTokenEstimate ? " estimate" : ""}
         </span>
         <span className="shrink-0 text-right tabular-nums">
