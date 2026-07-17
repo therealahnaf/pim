@@ -33,7 +33,7 @@ export const WorkspaceHeader = memo(function WorkspaceHeader({
   onImport,
 }: WorkspaceHeaderProps) {
   return (
-    <header className="grid h-12 shrink-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center border-b bg-background lg:grid-cols-[15rem_minmax(0,1fr)_17rem]">
+    <header className="grid h-12 shrink-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center border-b bg-background lg:grid-cols-[18rem_minmax(0,1fr)_18rem]">
       <div className="flex items-center gap-2 px-2 lg:px-4">
         <Button
           type="button"

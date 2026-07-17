@@ -293,6 +293,7 @@ test("renders the workspace and creates a custom segment", async ({ page }) => {
     page.getByRole("heading", { name: "Prompt Editor" })
   ).toBeVisible()
   await expect(page.getByRole("region", { name: "Segments" })).toBeVisible()
+  await expect(page.getByRole("region", { name: "Files" })).toBeVisible()
   await expect(page.getByRole("region", { name: "Tools" })).toBeVisible()
   await expect(page.getByRole("heading", { name: "Shortcuts" })).toBeVisible()
   await expect(
@@ -309,6 +310,19 @@ test("renders the workspace and creates a custom segment", async ({ page }) => {
   await expect(
     page.getByRole("textbox", { name: "Editor content" })
   ).toBeVisible()
+
+  const filesBox = await page
+    .getByRole("region", { name: "Files" })
+    .boundingBox()
+  const editorBox = await page.getByTestId("prompt-editor-drop").boundingBox()
+  const toolsBox = await page
+    .getByRole("region", { name: "Tools" })
+    .boundingBox()
+  expect(filesBox).not.toBeNull()
+  expect(editorBox).not.toBeNull()
+  expect(toolsBox).not.toBeNull()
+  expect(filesBox!.x + filesBox!.width).toBeLessThanOrEqual(editorBox!.x)
+  expect(toolsBox!.x).toBeGreaterThanOrEqual(editorBox!.x + editorBox!.width)
 
   await page.getByRole("button", { name: "Add segment" }).click()
   await page
