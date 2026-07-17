@@ -40,9 +40,9 @@ import { useTokenCounts } from "../hooks/use-token-count"
 import { useMountedDirectory } from "../hooks/use-mounted-directory"
 import { useWorkspaceFileActions } from "../hooks/use-workspace-file-actions"
 import { useWorkspaceStore } from "../state/workspace-store"
+import { LeftWorkspacePanel } from "./left-workspace-panel"
 import { PreviewDialog } from "./preview-dialog"
 import type { PromptEditorHandle } from "./prompt-editor"
-import { RightWorkspacePanel } from "./right-workspace-panel"
 import { SegmentPanel } from "./segment-panel"
 import { ToolsPanel } from "./tools-panel"
 import { WorkspaceHeader } from "./workspace-header"
@@ -303,18 +303,23 @@ export function PromptWorkspacePage() {
           <SidebarProvider className="h-full min-h-0 flex-1 bg-background">
             <Sidebar
               collapsible="none"
-              className="hidden w-60 shrink-0 border-r border-sidebar-border lg:flex"
-              aria-label="Prompt library sidebar"
+              className="hidden w-72 shrink-0 border-r border-sidebar-border lg:flex"
+              aria-label="Files and prompt library sidebar"
             >
-              <SegmentPanel
-                segments={segmentLibrary}
-                shortcuts={shortcuts}
-                onAddSegment={addSegment}
-                onRemoveSegment={removeSegment}
-                onAddShortcut={addShortcut}
-                onRemoveShortcut={removeShortcut}
-                sourcePrefix="desktop"
-              />
+              <LeftWorkspacePanel
+                controller={mountedDirectory}
+                idPrefix="desktop"
+              >
+                <SegmentPanel
+                  segments={segmentLibrary}
+                  shortcuts={shortcuts}
+                  onAddSegment={addSegment}
+                  onRemoveSegment={removeSegment}
+                  onAddShortcut={addShortcut}
+                  onRemoveShortcut={removeShortcut}
+                  sourcePrefix="desktop"
+                />
+              </LeftWorkspacePanel>
             </Sidebar>
 
             <main className="min-h-0 min-w-0 flex-1 bg-background">
@@ -353,12 +358,61 @@ export function PromptWorkspacePage() {
               className="hidden w-72 shrink-0 border-l border-sidebar-border lg:flex"
               aria-label="Workspace tools sidebar"
             >
-              <RightWorkspacePanel
-                controller={mountedDirectory}
+              <ToolsPanel
                 idPrefix="desktop"
-              >
+                model={model}
+                providerId={selectedProviderId}
+                tokenCount={tokenCount}
+                cacheFriendlyTokenCount={cacheFriendlyTokenCount}
+                isCounting={isCounting}
+                isTokenEstimate={tokenCountsAreEstimates}
+                variables={variables}
+                separator={separator}
+                issues={issues}
+                onModelChange={setSelectedModel}
+                onProviderChange={setProvider}
+                onAddVariable={addVariable}
+                onRemoveVariable={removeVariable}
+                onSeparatorChange={handleSeparatorChange}
+                onCopyFixRequest={handleCopyFixRequest}
+              />
+            </Sidebar>
+
+            <Sheet open={segmentsOpen} onOpenChange={setSegmentsOpen}>
+              <SheetContent side="left" className="w-72 p-0">
+                <SheetHeader className="sr-only">
+                  <SheetTitle>Files and segments</SheetTitle>
+                  <SheetDescription>
+                    Directory explorer and prompt segment library
+                  </SheetDescription>
+                </SheetHeader>
+                <LeftWorkspacePanel
+                  controller={mountedDirectory}
+                  idPrefix="mobile"
+                >
+                  <SegmentPanel
+                    segments={segmentLibrary}
+                    shortcuts={shortcuts}
+                    onAddSegment={addSegment}
+                    onRemoveSegment={removeSegment}
+                    onAddShortcut={addShortcut}
+                    onRemoveShortcut={removeShortcut}
+                    sourcePrefix="mobile"
+                  />
+                </LeftWorkspacePanel>
+              </SheetContent>
+            </Sheet>
+
+            <Sheet open={toolsOpen} onOpenChange={setToolsOpen}>
+              <SheetContent side="right" className="w-80 p-0">
+                <SheetHeader className="sr-only">
+                  <SheetTitle>Tools</SheetTitle>
+                  <SheetDescription>
+                    Model, variables, and separator controls
+                  </SheetDescription>
+                </SheetHeader>
                 <ToolsPanel
-                  idPrefix="desktop"
+                  idPrefix="mobile"
                   model={model}
                   providerId={selectedProviderId}
                   tokenCount={tokenCount}
@@ -375,58 +429,6 @@ export function PromptWorkspacePage() {
                   onSeparatorChange={handleSeparatorChange}
                   onCopyFixRequest={handleCopyFixRequest}
                 />
-              </RightWorkspacePanel>
-            </Sidebar>
-
-            <Sheet open={segmentsOpen} onOpenChange={setSegmentsOpen}>
-              <SheetContent side="left" className="w-72 p-0">
-                <SheetHeader className="sr-only">
-                  <SheetTitle>Segments</SheetTitle>
-                  <SheetDescription>Prompt segment library</SheetDescription>
-                </SheetHeader>
-                <SegmentPanel
-                  segments={segmentLibrary}
-                  shortcuts={shortcuts}
-                  onAddSegment={addSegment}
-                  onRemoveSegment={removeSegment}
-                  onAddShortcut={addShortcut}
-                  onRemoveShortcut={removeShortcut}
-                  sourcePrefix="mobile"
-                />
-              </SheetContent>
-            </Sheet>
-
-            <Sheet open={toolsOpen} onOpenChange={setToolsOpen}>
-              <SheetContent side="right" className="w-80 p-0">
-                <SheetHeader className="sr-only">
-                  <SheetTitle>Files and tools</SheetTitle>
-                  <SheetDescription>
-                    Directory explorer, model, variables, and separator controls
-                  </SheetDescription>
-                </SheetHeader>
-                <RightWorkspacePanel
-                  controller={mountedDirectory}
-                  idPrefix="mobile"
-                >
-                  <ToolsPanel
-                    idPrefix="mobile"
-                    model={model}
-                    providerId={selectedProviderId}
-                    tokenCount={tokenCount}
-                    cacheFriendlyTokenCount={cacheFriendlyTokenCount}
-                    isCounting={isCounting}
-                    isTokenEstimate={tokenCountsAreEstimates}
-                    variables={variables}
-                    separator={separator}
-                    issues={issues}
-                    onModelChange={setSelectedModel}
-                    onProviderChange={setProvider}
-                    onAddVariable={addVariable}
-                    onRemoveVariable={removeVariable}
-                    onSeparatorChange={handleSeparatorChange}
-                    onCopyFixRequest={handleCopyFixRequest}
-                  />
-                </RightWorkspacePanel>
               </SheetContent>
             </Sheet>
           </SidebarProvider>
