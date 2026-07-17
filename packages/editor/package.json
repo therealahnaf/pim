@@ -22,7 +22,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "js-tiktoken": "^1.0.21",
-    "lucide-react": "^1.24.0",
+    "lucide-react": "^1.25.0",
     "monaco-editor": "^0.55.1",
     "monaco-vim": "^0.4.4",
     "next-themes": "^0.4.6",
