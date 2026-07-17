@@ -12,7 +12,8 @@ import { ActionMenubar } from "./action-menubar"
 import { ThemeToggle } from "./theme-toggle"
 import type { ResolvedPimMapping } from "@pim/core"
 
-const landingUrl =
+const siteUrl =
+  import.meta.env.VITE_SITE_URL?.trim() ||
   import.meta.env.VITE_LANDING_URL?.trim() ||
   (import.meta.env.DEV ? "http://localhost:5174" : "/")
 
@@ -60,7 +61,7 @@ export const WorkspaceHeader = memo(function WorkspaceHeader({
           <PanelLeft />
         </Button>
         <a
-          href={landingUrl}
+          href={siteUrl}
           className="hidden min-w-0 items-baseline gap-2 outline-none hover:text-primary focus-visible:ring-1 focus-visible:ring-ring lg:flex"
           aria-label="Go to PIM home"
         >

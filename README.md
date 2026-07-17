@@ -2,6 +2,8 @@
 
 **The open prompt directory specification.**
 
+Public website: [therealahnaf/pim-site](https://github.com/therealahnaf/pim-site).
+
 PIM standardizes a portable directory of agent prompt strings inside an AI-integrated
 application. A workspace contains `pim.yaml`, an `agents/` directory, ordinary UTF-8
 `.prompt.md` files, and optional variable declarations.
