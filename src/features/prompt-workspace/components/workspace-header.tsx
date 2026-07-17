@@ -53,9 +53,6 @@ export const WorkspaceHeader = memo(function WorkspaceHeader({
       <div className="flex min-w-0 items-center justify-between border-x px-3 lg:px-4">
         <div className="min-w-0">
           <h1 className="truncate text-sm font-medium">Prompt Editor</h1>
-          <p className="hidden text-[10px] text-muted-foreground sm:block">
-            Structured prompt composition
-          </p>
         </div>
         <Tooltip>
           <TooltipTrigger
