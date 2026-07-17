@@ -1,0 +1,15 @@
+{
+  "name": "@pim/core",
+  "version": "0.1.0",
+  "description": "Portable prompt workspace loading, validation, variables, and optional authoring utilities.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "yaml": "^2.9.0",
+    "zod": "^4.4.3"
+  }
+}

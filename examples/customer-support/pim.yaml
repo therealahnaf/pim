@@ -3,8 +3,6 @@ spec: pim/v0.1
 workspace:
   name: customer-support
   description: Shared prompt sources for the customer support application
-  promptDirectory: prompts
-  outputDirectory: dist
 
 source:
   extension: .prompt.md
@@ -15,10 +13,6 @@ source:
 agents:
   support: agents/support.prompt.md
   quality-review: agents/quality-review.prompt.md
-
-prompts:
-  classify-ticket: tasks/classify-ticket.prompt.md
-  writing-style: shared/writing-style.prompt.md
 
 segments:
   role:

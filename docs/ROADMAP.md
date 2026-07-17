@@ -16,12 +16,13 @@ schema artifact, and run the existing workbench.
 ## Milestone 2 - Workspace domain
 
 - Add typed PIM config parsing and semantic validation.
-- Resolve agent and prompt mappings safely within the prompt directory.
-- Model workspace variables, shortcuts, source preferences, and compiler targets.
+- Discover agent prompts and resolve optional aliases safely within the prompt directory.
+- Model core variables separately from optional authoring preferences.
 - Add valid and invalid conformance fixtures.
 
-Status: implemented in the workbench domain, including schema-backed examples and direct
-`pim.yaml` persistence for authoring registries and agent aliases.
+Status: implemented in `@pim/core`, including schema-backed examples, path-derived agent
+identifiers, variable rendering, and direct `pim.yaml` persistence for optional authoring
+registries and aliases.
 
 Manual proof: import the example directory and see its name, mappings, variables,
 shortcuts, and active prompt represented without data loss.
@@ -31,7 +32,7 @@ shortcuts, and active prompt represented without data loss.
 - Make `pim.yaml` plus `.prompt.md` the primary mounted-directory experience.
 - Add file switching with unsaved-change protection and mapping visibility.
 - Keep legacy single-file Markdown import as a compatibility path.
-- Compile Markdown source to Markdown, XML, and plain targets.
+- Keep raw source as the default while offering explicit Markdown, XML, and plain exports.
 
 Status: implemented for the local `0.1.0` preview. Local mounting, file switching and
 saving, deterministic targets, workspace initialization, mapping editing, and legacy
@@ -56,9 +57,9 @@ change and a user can complete the example workflow without undocumented setup.
 
 ## Deferred
 
-Cloud collaboration, a standalone CLI, language SDKs, and dedicated IDE extensions are
-deliberately deferred. They should consume the same conformance-tested domain later rather
-than shape the v0.1 workspace around speculative integrations.
+Cloud product features, a standalone CLI, language SDKs, and dedicated IDE extensions are
+deferred. The cloud shell consumes the same `@pim/core` and `@pim/editor` implementation;
+future hosted capabilities must not create a second prompt model.
 
 Large-workspace profiling and enforceable performance budgets will follow real repository
 fixtures rather than speculative thresholds.

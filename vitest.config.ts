@@ -4,12 +4,13 @@ import { defineConfig } from "vitest/config"
 export default defineConfig({
   resolve: {
     alias: {
-      "@": path.resolve(__dirname, "./src"),
+      "@pim/core": path.resolve(__dirname, "./packages/core/src/index.ts"),
+      "@pim/editor": path.resolve(__dirname, "./packages/editor/src"),
     },
   },
   test: {
     environment: "jsdom",
-    setupFiles: ["./src/test/setup.ts"],
-    include: ["src/**/*.test.{ts,tsx}"],
+    setupFiles: ["./packages/editor/src/test/setup.ts"],
+    include: ["packages/**/*.test.{ts,tsx}"],
   },
 })

@@ -5,7 +5,7 @@
   "tsx": true,
   "tailwind": {
     "config": "",
-    "css": "src/index.css",
+    "css": "packages/editor/src/styles.css",
     "baseColor": "mist",
     "cssVariables": true,
     "prefix": ""
@@ -13,11 +13,11 @@
   "iconLibrary": "lucide",
   "rtl": false,
   "aliases": {
-    "components": "@/components",
-    "utils": "@/lib/utils",
-    "ui": "@/components/ui",
-    "lib": "@/lib",
-    "hooks": "@/hooks"
+    "components": "@pim/editor/components",
+    "utils": "@pim/editor/lib/utils",
+    "ui": "@pim/editor/components/ui",
+    "lib": "@pim/editor/lib",
+    "hooks": "@pim/editor/hooks"
   },
   "menuColor": "default",
   "menuAccent": "subtle",

@@ -1,7 +1,7 @@
 # Releasing PIM
 
-PIM versions two related artifacts: the workbench package version and the explicit
-specification identifier. A workbench release must state every supported spec identifier.
+PIM versions the core package, editor package, local workbench, and explicit specification
+identifier. A package or workbench release must state every supported spec identifier.
 
 ## Pre-release checklist
 
@@ -22,7 +22,7 @@ specification identifier. A workbench release must state every supported spec id
 6. Review dependency audit output and investigate reachable findings.
 7. Update `CHANGELOG.md`; remove `Unreleased` from the release version and date it.
 8. Update `spec/CHANGELOG.md` when normative behavior changed.
-9. Set the package version without publishing the private workbench package.
+9. Version `@pim/core` and `@pim/editor` together until compatibility policy is stable.
 10. Build from a clean checkout and inspect the generated app.
 
 ## Release notes

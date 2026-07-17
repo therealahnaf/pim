@@ -18,9 +18,6 @@
     "agents": {
       "$ref": "#/$defs/mappings"
     },
-    "prompts": {
-      "$ref": "#/$defs/mappings"
-    },
     "segments": {
       "type": "object",
       "propertyNames": {
@@ -85,7 +82,7 @@
         },
         "promptDirectory": {
           "$ref": "#/$defs/relativeDirectory",
-          "default": "prompts"
+          "default": "."
         },
         "outputDirectory": {
           "$ref": "#/$defs/relativeDirectory",

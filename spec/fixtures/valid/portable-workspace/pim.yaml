@@ -1,14 +1,10 @@
 spec: pim/v0.1
 workspace:
   name: portable-workspace
-  promptDirectory: prompts
-  outputDirectory: dist
 source:
   commentPrefix: "//"
 agents:
   primary: agents/primary.prompt.md
-prompts:
-  summarize: tasks/summarize.prompt.md
 segments:
   context:
     label: Context

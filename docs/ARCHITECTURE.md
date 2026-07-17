@@ -3,71 +3,57 @@
 ## System shape
 
 ```text
-pim.yaml + .prompt.md files
-             |
-             v
-       schema validation
-             |
-             v
-       semantic workspace model
-        /          |          \
-       v           v           v
- Monaco editor  diagnostics  deterministic compiler
-       |           |           |
-       `-----------+-----------'
-                   v
-             files remain source
+prompts/pim.yaml + prompts/agents/**/*.prompt.md
+                         |
+                         v
+                    @pim/core
+          discovery -> raw load -> variables
+                 /                     \
+                v                       v
+     application integration       @pim/editor
+                                    local workbench
 ```
 
-The browser workbench is an adapter around the PIM domain. It is not the source of truth.
+Prompt files remain authoritative. Loading an agent returns its authored UTF-8 string;
+rendering variables is a separate explicit operation.
 
-## Layers
+## Repository layers
 
 ### Specification
 
-`spec/`, `schemas/`, and `examples/` define portable behavior. They must not depend on
-React, Monaco, browser APIs, or Zustand.
+`spec/`, `schemas/`, and `examples/` define portable behavior. They do not depend on
+React, Monaco, browser APIs, or cloud services.
 
-### Domain
+### Core package
 
-`src/features/prompt-workspace/domain/` contains parsing, validation, issue detection,
-compilation, serialization, and workspace configuration. Domain transformations should be
-pure and accept explicit inputs.
+`packages/core/` owns configuration validation, safe agent resolution, path-derived
+identifiers, variable rendering, and optional pure authoring utilities. It has no UI or
+storage dependency.
 
-### Application state
+### Editor package
 
-`src/features/prompt-workspace/state/` coordinates the active workspace and provides
-transactional actions. Persisted browser state is a recovery convenience, not a competing
-workspace format.
+`packages/editor/` owns the reusable React and Monaco interface, browser filesystem
+adapter, application state, token worker, and optional authoring features. It imports
+public behavior from `@pim/core` rather than duplicating it.
 
-### Adapters
+### Local workbench
 
-Monaco, the File System Access API, token workers, clipboard, and downloads live behind
-focused adapters and hooks. Failing or unsupported adapters must not corrupt source.
+`apps/workbench/` is a minimal Vite host for `@pim/editor`. It provides the static open
+application and contains no prompt-domain implementation.
 
-### Interface
+### Hosted consumers
 
-React components expose semantic operations while Monaco remains the canonical text
-surface. Dragging, clicking, and keyboard commands all produce the same text transactions
-and re-enter the same parser.
+Hosted products consume a pinned PIM revision or published `@pim/core` and `@pim/editor`
+packages. Authentication, storage, and hosted services remain outside this repository.
 
 ## Invariants
 
-1. Prompt source is never evaluated.
-2. A UI operation is deterministic and undoable where Monaco owns the edit.
-3. Imports are validated before replacing current state.
-4. Compilation excludes source comments but never mutates the source.
-5. Mapping resolution cannot escape the configured prompt directory.
-6. The JSON Schema, TypeScript model, examples, and conformance tests describe the same
-   PIM version.
+1. Raw prompt loading preserves source text and whitespace.
+2. Prompt source is treated as data and is never evaluated.
+3. Agent resolution cannot escape the prompt workspace.
+4. Only variables referenced by the selected prompt are validated during rendering.
+5. Editor-only features cannot become PIM Core conformance requirements accidentally.
+6. The schema, TypeScript model, examples, fixtures, and prose specification evolve
+   together.
 7. Unsupported versions fail visibly and preserve user data.
-
-## Evolution strategy
-
-PIM project files are the primary directory-backed format. The workbench keeps legacy
-embedded Markdown workspaces and browser state behind explicit compatibility adapters so
-existing prompt text remains importable without leaking old formats into the PIM domain.
-
-New editor surfaces or runtime integrations should consume the conformance-tested config,
-source, diagnostic, and compiler contracts. They must not introduce a second workspace
-model or make the portable format depend on a particular interface.
+8. Cloud clients reuse the public packages instead of copying implementation files.

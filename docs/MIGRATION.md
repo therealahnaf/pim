@@ -1,74 +1,69 @@
-# Migrating to a PIM workspace
-
-PIM keeps legacy scratch workspaces importable, but a directory-backed workspace is the
-recommended source format for projects with more than one prompt.
+# Migrating to a PIM prompt directory
 
 ## From embedded prompt strings
 
-1. Create a directory and add `pim.yaml` plus `prompts/`.
-2. Move each prompt string into a descriptive `.prompt.md` file.
-3. Convert structural wrappers to Markdown headings.
-4. Declare application-facing names in `agents` or `prompts`.
-5. Declare variables once and replace application-specific placeholders with
-   `{{variable_name}}`.
-6. Move source-only notes to lines beginning with `//`.
-7. Validate and review compiled output before replacing the embedded string.
+1. Create `prompts/` inside the application repository.
+2. Add `prompts/pim.yaml`.
+3. Create `prompts/agents/`.
+4. Move each agent's prompt string into `<agent-id>.prompt.md`.
+5. Declare variables and replace application substitutions with `{{variable_name}}`.
+6. Update application code to load the agent prompt by its derived identifier or alias.
 
-Example:
-
-```ts
-const supportPrompt = `<role>
-You are a support specialist.
-</role>`
+```text
+my-application/
+|-- src/
+`-- prompts/
+    |-- pim.yaml
+    `-- agents/
+        `-- support.prompt.md
 ```
 
-becomes:
-
 ```yaml
-# pim.yaml
 spec: pim/v0.1
 workspace:
   name: support
-agents:
-  support: agents/support.prompt.md
+
+variables:
+  customer_message:
+    description: Current customer request
+    required: true
 ```
 
 ```md
-## Role
-
 You are a support specialist.
+
+Help with the following request:
+
+{{customer_message}}
 ```
 
-The application may continue using any runtime. Only prompt source ownership changes.
+The application can load `support` by convention. Add an alias only when the public name
+must be independent of the path:
+
+```yaml
+agents:
+  primary-support: agents/support.prompt.md
+```
+
+No heading conversion or alternate output transformation is required. Existing prompt
+text can move into the file unchanged.
 
 ## From the PIM scratch workbench
 
-Scratch export files contain a hidden compatibility marker and remain importable.
-
-1. Export or copy the current source as a safety backup.
-2. Mount an empty project directory in Chromium.
-3. Choose **Initialize PIM**.
-4. Create a file beneath `prompts/` with the `.prompt.md` suffix.
-5. Paste the source and select **Markdown headings** before migration if the scratch prompt
-   uses paired boundaries.
-6. Recreate custom variables, shortcuts, and segment suggestions; the workbench writes
-   them to `pim.yaml`.
-7. Add an agent alias from the active-file footer when the application needs a stable
-   lookup name.
-
-## Compatibility guarantees
-
-- The workbench reads the legacy `prompt-editor-workspace:v1` Markdown marker.
-- Browser state under `prompt-editor-workspace-v1` is copied to `pim-workbench-v1` on first
-  load when the PIM key is absent.
-- Migration does not delete the legacy browser key or rewrite imported files in place.
-- Paired separator scratch prompts remain supported outside PIM workspace mode.
+1. Export or copy the current prompt source as a backup.
+2. Mount the application's `prompts/` directory in Chromium.
+3. Choose **Initialize PIM**; the workbench creates `pim.yaml` and `agents/`.
+4. Create an `.prompt.md` file beneath `agents/`.
+5. Paste the source without changing its natural-language structure.
+6. Recreate variables and any optional authoring preferences.
+7. Add an alias only when application code needs a stable name that differs from the
+   path-derived identifier.
 
 ## Review checklist
 
-- Every mapping resolves beneath `workspace.promptDirectory`.
-- All required variables are declared and spelled consistently.
-- Comments are source-only intentionally.
-- Static instructions precede request-specific content where practical.
-- Markdown, XML, and plain outputs preserve the intended instruction order.
-- The application loads compiled output from the expected alias or file.
+- `pim.yaml` and `agents/` are inside the same portable prompt directory.
+- Agent IDs derived from paths are lowercase and stable enough for application use.
+- Optional aliases resolve inside the workspace.
+- Every referenced variable is declared.
+- Only variables used by the selected prompt are required during rendering.
+- Raw loading returns the original prompt string without authoring transformations.

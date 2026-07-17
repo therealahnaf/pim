@@ -13,7 +13,7 @@ The workbench helps a prompt author:
 3. write semantic Markdown segments with structural editing assistance;
 4. manage portable variables, shortcuts, and segment suggestions through `pim.yaml`;
 5. detect syntax, duplication, variable, and cache-ordering issues;
-6. compile and inspect deterministic Markdown, XML, or plain output;
+6. inspect raw source and optionally preview explicit Markdown, XML, or plain transforms;
 7. save source changes back to the mounted directory.
 
 It does not run an agent, call a model, manage credentials, or replace application
@@ -26,11 +26,12 @@ frameworks.
 Mounting a directory with a valid root `pim.yaml` activates the portable workflow:
 
 - the workspace name and `pim/v0.1` status appear in the explorer;
-- `.prompt.md` files use Markdown headings as canonical segment boundaries;
+- `.prompt.md` files remain raw strings while the editor can interpret Markdown headings
+  as optional authoring segments;
 - declared variables and shortcuts populate editor completions;
 - custom segments, shortcuts, variables, and agent aliases update `pim.yaml` directly;
-- the selected compiler target controls Preview, normal Copy, token counts, and segment
-  token badges without rewriting source;
+- the selected transform controls Preview and explicit exports without rewriting source;
+- primary Copy returns the current editor text exactly as authored;
 - `Ctrl+S` writes the active prompt file.
 
 Directories without config can be initialized in place. Invalid configuration is never
@@ -80,15 +81,16 @@ the prompt.
 ### Source-only comments
 
 Lines beginning with the configured comment prefix are retained in source and excluded
-from compilation, Preview, normal Copy, token counts, duplicate detection, and
-cache-friendly-prefix analysis.
+from transformed Preview, transformed exports, token counts, duplicate detection, and
+cache-friendly-prefix analysis. Primary Copy remains a raw-source operation and includes
+them.
 
-### Compilation and tokens
+### Optional transformations and tokens
 
 - Markdown output normalizes heading depth to the configured target.
 - XML output creates paired, nested tags from heading hierarchy.
 - Plain output removes structural boundaries.
-- Target compilation happens before variable values are substituted, so values remain
+- A requested transformation happens before variable values are substituted, so values remain
   inert data.
 - Token counts use selected-provider tokenization when supported and visibly identify
   estimates otherwise.
@@ -113,7 +115,7 @@ cache-friendly-prefix analysis.
 ## Manual release flow
 
 1. Run `npm run check` and `npm run test:e2e`.
-2. Mount `examples/customer-support` in Chromium.
+2. Mount `examples/customer-support` in Chromium; `pim.yaml` and `agents/` are at its root.
 3. Open `support.prompt.md` and verify the `agent:support` alias.
 4. Switch the compile target to XML and confirm Preview has paired tags and no source
    comments.

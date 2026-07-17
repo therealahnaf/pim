@@ -104,20 +104,11 @@ Help {{customer_name}}.`,
         ["pim.yaml", pimConfig],
         ["prompt.md", promptFile],
         [
-          "prompts",
+          "agents",
           {
             kind: "directory",
-            name: "prompts",
-            children: new Map([
-              [
-                "agents",
-                {
-                  kind: "directory",
-                  name: "agents",
-                  children: new Map([["support.prompt.md", supportPrompt]]),
-                },
-              ],
-            ]),
+            name: "agents",
+            children: new Map([["support.prompt.md", supportPrompt]]),
           },
         ],
       ]),
@@ -205,7 +196,7 @@ test("defaults to dark theme and persists the header toggle", async ({
   await page.goto("/")
 
   await expect(page.locator("html")).toHaveClass(/dark/)
-  await expect(page.locator(".monaco-editor.vs-dark")).toBeVisible()
+  await expect(page.locator(".monaco-editor")).toBeVisible()
   await expect.poll(() => editorBackgroundMatchesCss(page)).toBe(true)
   await expect(
     page.getByLabel("Request-specific", { exact: true })
@@ -539,10 +530,10 @@ test("mounts a directory and edits, saves, and creates prompt files", async ({
         }
       ).__promptCompilerMockFs.entryNames()
     )
-  ).toEqual(["archive", "guardrails.md", "pim.yaml", "prompt.md", "prompts"])
+  ).toEqual(["agents", "archive", "guardrails.md", "pim.yaml", "prompt.md"])
 })
 
-test("opens a PIM workspace, compiles targets, and persists authoring config", async ({
+test("opens a PIM workspace, previews transforms, and persists authoring config", async ({
   page,
 }) => {
   await installMockDirectoryPicker(page)
@@ -553,7 +544,6 @@ test("opens a PIM workspace, compiles targets, and persists authoring config", a
     .first()
     .click()
   await expect(page.getByText("pim/v0.1").first()).toBeVisible()
-  await page.getByRole("button", { name: "prompts", exact: true }).click()
   await page.getByRole("button", { name: "agents", exact: true }).click()
   await page.getByRole("button", { name: /support\.prompt\.md/ }).click()
 

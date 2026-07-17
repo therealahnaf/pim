@@ -1,7 +1,8 @@
 # PIM specification
 
-The PIM specification defines the portable files and semantics of an open prompt
-workspace. It is independent of the browser workbench in this repository.
+The PIM specification defines a portable agent prompt directory, raw string loading,
+stable lookup, and prompt variables. The optional Authoring Profile is implemented by the
+browser workbench but is not required for PIM Core conformance.
 
 | Version    | Status | Document          | Schema                                    |
 | ---------- | ------ | ----------------- | ----------------------------------------- |
