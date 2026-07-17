@@ -1,0 +1,45 @@
+{
+  "spec": "pim/v0.1",
+  "cases": [
+    {
+      "path": "valid/minimal/pim.yaml",
+      "schemaValid": true,
+      "semanticValid": true
+    },
+    {
+      "path": "valid/portable-workspace/pim.yaml",
+      "schemaValid": true,
+      "semanticValid": true
+    },
+    {
+      "path": "invalid/escaping-path/pim.yaml",
+      "schemaValid": false,
+      "semanticValid": false,
+      "diagnosticCodes": ["invalid-config"]
+    },
+    {
+      "path": "invalid/unsupported-version/pim.yaml",
+      "schemaValid": false,
+      "semanticValid": false,
+      "diagnosticCodes": ["invalid-config"]
+    },
+    {
+      "path": "invalid/python-keyword/pim.yaml",
+      "schemaValid": true,
+      "semanticValid": false,
+      "diagnosticCodes": ["invalid-variable"]
+    },
+    {
+      "path": "invalid/missing-target/pim.yaml",
+      "schemaValid": true,
+      "semanticValid": false,
+      "diagnosticCodes": ["missing-compiler-target"]
+    },
+    {
+      "path": "warnings/unknown-field/pim.yaml",
+      "schemaValid": false,
+      "semanticValid": true,
+      "diagnosticCodes": ["unknown-field"]
+    }
+  ]
+}

@@ -46,6 +46,13 @@ interface ToolsPanelProps {
   onRemoveVariable: (id: string) => void
   onSeparatorChange: (separator: SeparatorDefinition) => boolean
   onCopyFixRequest: (issues: PromptIssue[]) => void
+  isPimSource?: boolean
+  compilerTargets?: Array<{
+    id: string
+    format: "markdown" | "xml" | "plain"
+  }>
+  selectedCompilerTarget?: string
+  onCompilerTargetChange?: (target: string) => void
 }
 
 function formatNumber(value: number) {
@@ -69,6 +76,10 @@ export const ToolsPanel = memo(function ToolsPanel({
   onRemoveVariable,
   onSeparatorChange,
   onCopyFixRequest,
+  isPimSource = false,
+  compilerTargets = [],
+  selectedCompilerTarget,
+  onCompilerTargetChange,
 }: ToolsPanelProps) {
   const [isAddingVariable, setIsAddingVariable] = useState(false)
   const [variableName, setVariableName] = useState("")
@@ -169,6 +180,40 @@ export const ToolsPanel = memo(function ToolsPanel({
           isTokenEstimate={isTokenEstimate}
         />
 
+        {isPimSource &&
+          compilerTargets.length > 0 &&
+          selectedCompilerTarget &&
+          onCompilerTargetChange && (
+            <>
+              <Separator />
+              <div className="space-y-2">
+                <Label htmlFor={`${idPrefix}-compiler-target`}>
+                  Compile target
+                </Label>
+                <Select
+                  value={selectedCompilerTarget}
+                  onValueChange={(value) =>
+                    value && onCompilerTargetChange(value)
+                  }
+                >
+                  <SelectTrigger
+                    id={`${idPrefix}-compiler-target`}
+                    className="w-full"
+                  >
+                    <SelectValue>{selectedCompilerTarget}</SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    {compilerTargets.map((target) => (
+                      <SelectItem key={target.id} value={target.id}>
+                        {target.id} · {target.format.toUpperCase()}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </>
+          )}
+
         <Separator />
 
         <div className="space-y-2">
@@ -245,9 +290,10 @@ export const ToolsPanel = memo(function ToolsPanel({
         <Separator />
 
         <div className="space-y-2">
-          <Label htmlFor={`${idPrefix}-separator`}>Separator</Label>
+          <Label htmlFor={`${idPrefix}-separator`}>Source boundaries</Label>
           <Select
             value={separator.id}
+            disabled={isPimSource}
             onValueChange={(value) => {
               if (!value) return
               const next =
@@ -270,6 +316,11 @@ export const ToolsPanel = memo(function ToolsPanel({
               ))}
             </SelectContent>
           </Select>
+          {isPimSource && (
+            <p className="text-[10px] text-muted-foreground">
+              pim/v0.1 source uses Markdown headings.
+            </p>
+          )}
         </div>
 
         <Separator />

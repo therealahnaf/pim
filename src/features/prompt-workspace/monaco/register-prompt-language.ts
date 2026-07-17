@@ -9,6 +9,7 @@ import type {
 export const PROMPT_LANGUAGE_ID = "prompt-segments"
 const MARKER_OWNER = "prompt-segments"
 type Monaco = typeof import("monaco-editor/esm/vs/editor/editor.api.js")
+export type PromptVariableStyle = "at" | "double-curly"
 
 function escapeRegex(value: string) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
@@ -25,7 +26,12 @@ function registerLanguage(monaco: Monaco) {
 }
 
 export type PromptCompletionContext =
-  | { kind: "variable"; partial: string; startColumn: number }
+  | {
+      kind: "variable"
+      partial: string
+      startColumn: number
+      replaceStartColumn?: number
+    }
   | {
       kind: "shortcut"
       partial: string
@@ -36,7 +42,8 @@ export type PromptCompletionContext =
 
 export function getPromptCompletionContext(
   beforeCursor: string,
-  separator: SeparatorDefinition
+  separator: SeparatorDefinition,
+  variableStyle: PromptVariableStyle = "at"
 ): PromptCompletionContext | null {
   const variableMatch = beforeCursor.match(
     /(?:^|\s)@([A-Za-z_][A-Za-z0-9_]*)?$/
@@ -44,10 +51,30 @@ export function getPromptCompletionContext(
 
   if (variableMatch) {
     const partial = variableMatch[1] ?? ""
+    const startColumn = beforeCursor.length - partial.length + 1
     return {
       kind: "variable",
       partial,
-      startColumn: beforeCursor.length - partial.length + 1,
+      startColumn,
+      ...(variableStyle === "double-curly"
+        ? { replaceStartColumn: startColumn - 1 }
+        : {}),
+    }
+  }
+
+  if (variableStyle === "double-curly") {
+    const pimVariableMatch = beforeCursor.match(
+      /(?:^|\s)\{\{\s*([A-Za-z_][A-Za-z0-9_]*)?$/
+    )
+    if (pimVariableMatch) {
+      const partial = pimVariableMatch[1] ?? ""
+      const triggerColumn = beforeCursor.lastIndexOf("{{") + 1
+      return {
+        kind: "variable",
+        partial,
+        startColumn: beforeCursor.length - partial.length + 1,
+        replaceStartColumn: triggerColumn,
+      }
     }
   }
 
@@ -106,7 +133,9 @@ export function configurePromptLanguage(
   separator: SeparatorDefinition,
   variables: PromptVariable[],
   segments: SegmentDefinition[],
-  shortcuts: PromptShortcut[]
+  shortcuts: PromptShortcut[],
+  variableStyle: PromptVariableStyle = "at",
+  commentPrefix = "//"
 ) {
   registerLanguage(monaco)
 
@@ -122,16 +151,18 @@ export function configurePromptLanguage(
       : new RegExp(
           `^\\s*${escapeRegex(separator.closeStart)}[A-Za-z][A-Za-z0-9_-]*${escapeRegex(separator.closeEnd)}\\s*$`
         )
+  const commentPattern = new RegExp(`^\\s*${escapeRegex(commentPrefix)}.*$`)
 
   const tokenProvider = monaco.languages.setMonarchTokensProvider(
     PROMPT_LANGUAGE_ID,
     {
       tokenizer: {
         root: [
-          [/^\s*\/\/.*$/, "comment"],
+          [commentPattern, "comment"],
           [closingPattern, "tag"],
           [openingPattern, "tag"],
           [/@[A-Za-z_][A-Za-z0-9_]*/, "variable.predefined"],
+          [/\{\{\s*[A-Za-z_][A-Za-z0-9_]*\s*\}\}/, "variable.predefined"],
         ],
       },
     }
@@ -157,6 +188,7 @@ export function configurePromptLanguage(
     {
       triggerCharacters: [
         "@",
+        "{",
         "\\",
         separator.mode === "heading"
           ? "#"
@@ -165,14 +197,21 @@ export function configurePromptLanguage(
       provideCompletionItems(model, position) {
         const line = model.getLineContent(position.lineNumber)
         const beforeCursor = line.slice(0, position.column - 1)
-        const context = getPromptCompletionContext(beforeCursor, separator)
+        const context = getPromptCompletionContext(
+          beforeCursor,
+          separator,
+          variableStyle
+        )
 
         if (context?.kind === "variable") {
           return {
             suggestions: variables.map((variable) => ({
               label: variable.name,
               kind: monaco.languages.CompletionItemKind.Variable,
-              insertText: variable.name,
+              insertText:
+                variableStyle === "double-curly"
+                  ? `{{${variable.name}}}`
+                  : variable.name,
               filterText: variable.name,
               range: new monaco.Range(
                 position.lineNumber,
@@ -180,6 +219,20 @@ export function configurePromptLanguage(
                 position.lineNumber,
                 position.column
               ),
+              additionalTextEdits:
+                context.replaceStartColumn !== undefined
+                  ? [
+                      {
+                        range: new monaco.Range(
+                          position.lineNumber,
+                          context.replaceStartColumn,
+                          position.lineNumber,
+                          context.startColumn
+                        ),
+                        text: "",
+                      },
+                    ]
+                  : undefined,
               detail: "Prompt variable",
             })),
           }

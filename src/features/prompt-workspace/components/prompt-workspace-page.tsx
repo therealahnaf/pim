@@ -34,6 +34,8 @@ import { detectDuplicateInstructions } from "../domain/duplicate-detection"
 import { collectPromptIssues } from "../domain/issues"
 import { getModel } from "../domain/models"
 import { parsePrompt } from "../domain/parser"
+import { compilePimSource } from "../domain/pim-compiler"
+import type { PimConfig } from "../domain/pim-config"
 import { getProviderPreset } from "../domain/provider-presets"
 import type { PromptWorkspace, SeparatorDefinition } from "../domain/types"
 import { useTokenCounts } from "../hooks/use-token-count"
@@ -63,17 +65,33 @@ function dragCenterY(event: DragMoveEvent | DragEndEvent) {
   return rect ? rect.top + rect.height / 2 : null
 }
 
+function withoutKey<T>(record: Record<string, T>, key: string) {
+  return Object.fromEntries(
+    Object.entries(record).filter(([name]) => name !== key)
+  ) as Record<string, T>
+}
+
+function allocateShortcutName(shortcuts: Record<string, string>) {
+  let index = 1
+  while (shortcuts[`custom_${index}`]) index += 1
+  return `custom_${index}`
+}
+
 export function PromptWorkspacePage() {
   const editorRef = useRef<PromptEditorHandle>(null)
   const [segmentsOpen, setSegmentsOpen] = useState(false)
   const [toolsOpen, setToolsOpen] = useState(false)
   const [previewOpen, setPreviewOpen] = useState(false)
+  const [pimTargetOverride, setSelectedPimTarget] = useState<string | null>(
+    null
+  )
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } })
   )
 
   const {
     content,
+    commentPrefix,
     segmentLibrary,
     shortcuts,
     variables,
@@ -96,9 +114,11 @@ export function PromptWorkspacePage() {
     moveSegment,
     replaceWorkspace,
     importPlainContent,
+    applyPimConfig,
   } = useWorkspaceStore(
     useShallow((state) => ({
       content: state.content,
+      commentPrefix: state.commentPrefix,
       segmentLibrary: state.segmentLibrary,
       shortcuts: state.shortcuts,
       variables: state.variables,
@@ -121,25 +141,59 @@ export function PromptWorkspacePage() {
       moveSegment: state.moveSegment,
       replaceWorkspace: state.replaceWorkspace,
       importPlainContent: state.importPlainContent,
+      applyPimConfig: state.applyPimConfig,
     }))
   )
+  const mountedDirectory = useMountedDirectory(content, setContent)
+  const activePimConfig = mountedDirectory.pimConfig
+  const isPimSource = Boolean(
+    activePimConfig && mountedDirectory.activeFile?.path.endsWith(".prompt.md")
+  )
+  const selectedPimTarget =
+    pimTargetOverride && activePimConfig?.compiler.targets[pimTargetOverride]
+      ? pimTargetOverride
+      : (activePimConfig?.compiler.defaultTarget ?? "markdown")
 
   const parsed = useMemo(
     () => parsePrompt(content, separator),
     [content, separator]
   )
-  const compiledContent = useMemo(() => compilePrompt(content), [content])
+  const pimCompilation = useMemo(
+    () =>
+      isPimSource && activePimConfig
+        ? compilePimSource(content, activePimConfig, selectedPimTarget)
+        : null,
+    [activePimConfig, content, isPimSource, selectedPimTarget]
+  )
+  const compileOutput = useCallback(
+    (source: string) =>
+      isPimSource && activePimConfig
+        ? compilePimSource(source, activePimConfig, selectedPimTarget).output
+        : compilePrompt(source, commentPrefix),
+    [activePimConfig, commentPrefix, isPimSource, selectedPimTarget]
+  )
+  const compiledContent = useMemo(
+    () => pimCompilation?.output ?? compileOutput(content),
+    [compileOutput, content, pimCompilation?.output]
+  )
   const duplicateIssues = useMemo(
-    () => detectDuplicateInstructions(content, parsed),
-    [content, parsed]
+    () => detectDuplicateInstructions(content, parsed, commentPrefix),
+    [commentPrefix, content, parsed]
   )
   const issues = useMemo(
-    () => collectPromptIssues(content, parsed, duplicateIssues),
-    [content, duplicateIssues, parsed]
+    () =>
+      collectPromptIssues(
+        content,
+        parsed,
+        duplicateIssues,
+        pimCompilation?.diagnostics
+      ),
+    [content, duplicateIssues, parsed, pimCompilation?.diagnostics]
   )
   const cachePrefix = useMemo(
-    () => findCacheFriendlyPrefix(content, parsed, segmentLibrary),
-    [content, parsed, segmentLibrary]
+    () =>
+      findCacheFriendlyPrefix(content, parsed, segmentLibrary, commentPrefix),
+    [commentPrefix, content, parsed, segmentLibrary]
   )
   const model = useMemo(() => getModel(selectedModelId), [selectedModelId])
   const tokenInputs = useMemo(
@@ -148,14 +202,29 @@ export function PromptWorkspacePage() {
         ["total", compiledContent],
         [
           "cache-friendly-prefix",
-          compilePrompt(content.slice(0, cachePrefix.endOffset)),
+          compileOutput(content.slice(0, cachePrefix.endOffset)),
         ],
         ...parsed.segments.map((segment) => [
           segment.key,
-          compileSegment(content, segment),
+          isPimSource
+            ? compileOutput(
+                content.slice(
+                  segment.fullRange.startOffset,
+                  segment.fullRange.endOffset
+                )
+              )
+            : compileSegment(content, segment, commentPrefix),
         ]),
       ]),
-    [cachePrefix.endOffset, compiledContent, content, parsed.segments]
+    [
+      cachePrefix.endOffset,
+      commentPrefix,
+      compileOutput,
+      compiledContent,
+      content,
+      isPimSource,
+      parsed.segments,
+    ]
   )
   const {
     counts: tokenCounts,
@@ -168,6 +237,7 @@ export function PromptWorkspacePage() {
     () => ({
       schemaVersion: 1,
       content,
+      commentPrefix,
       segmentLibrary,
       shortcuts,
       variables,
@@ -178,6 +248,7 @@ export function PromptWorkspacePage() {
     }),
     [
       content,
+      commentPrefix,
       lockedSegmentNames,
       segmentLibrary,
       selectedModelId,
@@ -196,12 +267,26 @@ export function PromptWorkspacePage() {
     importFile,
   } = useWorkspaceFileActions({
     workspace,
+    compiledContent,
     replaceWorkspace,
     importPlainContent,
   })
-  const mountedDirectory = useMountedDirectory(content, setContent)
   const mountedActiveFile = mountedDirectory.activeFile
   const saveMountedFile = mountedDirectory.saveActiveFile
+  const saveMountedPimConfig = mountedDirectory.savePimConfig
+
+  useEffect(() => {
+    if (
+      mountedDirectory.pimConfig &&
+      mountedDirectory.activeFile?.path.endsWith(".prompt.md")
+    ) {
+      applyPimConfig(mountedDirectory.pimConfig)
+    }
+  }, [
+    applyPimConfig,
+    mountedDirectory.activeFile?.path,
+    mountedDirectory.pimConfig,
+  ])
 
   useEffect(() => {
     const handleSaveShortcut = (event: KeyboardEvent) => {
@@ -222,6 +307,119 @@ export function PromptWorkspacePage() {
   const handleSeparatorChange = useCallback(
     (next: SeparatorDefinition) => changeSeparator(next),
     [changeSeparator]
+  )
+
+  const updatePimConfig = useCallback(
+    (update: (config: PimConfig) => PimConfig) => {
+      if (!isPimSource || !activePimConfig) return false
+      void saveMountedPimConfig(update(activePimConfig)).then((saved) => {
+        if (saved) toast.success("pim.yaml updated.")
+        else toast.error("pim.yaml could not be updated.")
+      })
+      return true
+    },
+    [activePimConfig, isPimSource, saveMountedPimConfig]
+  )
+
+  const handleAddSegment = useCallback(
+    (name: string, label: string, requestSpecific: boolean) => {
+      if (
+        updatePimConfig((config) => ({
+          ...config,
+          segments: {
+            ...config.segments,
+            [name]: { label, requestSpecific },
+          },
+        }))
+      )
+        return
+      addSegment(name, label, requestSpecific)
+    },
+    [addSegment, updatePimConfig]
+  )
+
+  const handleRemoveSegment = useCallback(
+    (id: string) => {
+      const segment = segmentLibrary.find((item) => item.id === id)
+      if (
+        segment &&
+        activePimConfig?.segments[segment.name] &&
+        updatePimConfig((config) => ({
+          ...config,
+          segments: withoutKey(config.segments, segment.name),
+        }))
+      )
+        return
+      removeSegment(id)
+    },
+    [activePimConfig?.segments, removeSegment, segmentLibrary, updatePimConfig]
+  )
+
+  const handleAddShortcut = useCallback(
+    (text: string) => {
+      if (
+        updatePimConfig((config) => ({
+          ...config,
+          shortcuts: {
+            ...config.shortcuts,
+            [allocateShortcutName(config.shortcuts)]: text,
+          },
+        }))
+      )
+        return
+      addShortcut(text)
+    },
+    [addShortcut, updatePimConfig]
+  )
+
+  const handleRemoveShortcut = useCallback(
+    (id: string) => {
+      const prefix = "pim-shortcut:"
+      if (
+        id.startsWith(prefix) &&
+        updatePimConfig((config) => ({
+          ...config,
+          shortcuts: withoutKey(config.shortcuts, id.slice(prefix.length)),
+        }))
+      )
+        return
+      removeShortcut(id)
+    },
+    [removeShortcut, updatePimConfig]
+  )
+
+  const handleAddVariable = useCallback(
+    (name: string) => {
+      if (
+        updatePimConfig((config) => ({
+          ...config,
+          variables: {
+            ...config.variables,
+            [name]: { required: false, requestSpecific: false },
+          },
+        }))
+      )
+        return
+      addVariable(name)
+    },
+    [addVariable, updatePimConfig]
+  )
+
+  const handleRemoveVariable = useCallback(
+    (id: string) => {
+      const variable = variables.find((item) => item.id === id)
+      if (
+        variable &&
+        activePimConfig?.variables[variable.name] &&
+        updatePimConfig((config) => ({
+          ...config,
+          variables: withoutKey(config.variables, variable.name),
+        }))
+      )
+        return
+      removeVariable(id)
+    },
+    [activePimConfig?.variables, removeVariable, updatePimConfig, variables]
   )
 
   const handleDragMove = useCallback((event: DragMoveEvent) => {
@@ -291,6 +489,10 @@ export function PromptWorkspacePage() {
           onCopyFString={copyFString}
           onCopyDocstring={copyDocstring}
           onImport={importFile}
+          workspaceName={mountedDirectory.pimConfig?.workspace.name}
+          activeFilePath={mountedDirectory.activeFile?.path}
+          isDirty={mountedDirectory.isDirty}
+          activeMappings={mountedDirectory.activeMappings}
         />
 
         <DndContext
@@ -313,10 +515,10 @@ export function PromptWorkspacePage() {
                 <SegmentPanel
                   segments={segmentLibrary}
                   shortcuts={shortcuts}
-                  onAddSegment={addSegment}
-                  onRemoveSegment={removeSegment}
-                  onAddShortcut={addShortcut}
-                  onRemoveShortcut={removeShortcut}
+                  onAddSegment={handleAddSegment}
+                  onRemoveSegment={handleRemoveSegment}
+                  onAddShortcut={handleAddShortcut}
+                  onRemoveShortcut={handleRemoveShortcut}
                   sourcePrefix="desktop"
                 />
               </LeftWorkspacePanel>
@@ -348,6 +550,8 @@ export function PromptWorkspacePage() {
                   onChange={setContent}
                   onToggleSegmentLock={toggleSegmentLock}
                   onLockedEdit={handleLockedEdit}
+                  variableStyle={isPimSource ? "double-curly" : "at"}
+                  commentPrefix={commentPrefix}
                 />
               </Suspense>
             </main>
@@ -371,10 +575,16 @@ export function PromptWorkspacePage() {
                 issues={issues}
                 onModelChange={setSelectedModel}
                 onProviderChange={setProvider}
-                onAddVariable={addVariable}
-                onRemoveVariable={removeVariable}
+                onAddVariable={handleAddVariable}
+                onRemoveVariable={handleRemoveVariable}
                 onSeparatorChange={handleSeparatorChange}
                 onCopyFixRequest={handleCopyFixRequest}
+                isPimSource={isPimSource}
+                compilerTargets={Object.entries(
+                  activePimConfig?.compiler.targets ?? {}
+                ).map(([id, target]) => ({ id, format: target.format }))}
+                selectedCompilerTarget={selectedPimTarget}
+                onCompilerTargetChange={setSelectedPimTarget}
               />
             </Sidebar>
 
@@ -393,10 +603,10 @@ export function PromptWorkspacePage() {
                   <SegmentPanel
                     segments={segmentLibrary}
                     shortcuts={shortcuts}
-                    onAddSegment={addSegment}
-                    onRemoveSegment={removeSegment}
-                    onAddShortcut={addShortcut}
-                    onRemoveShortcut={removeShortcut}
+                    onAddSegment={handleAddSegment}
+                    onRemoveSegment={handleRemoveSegment}
+                    onAddShortcut={handleAddShortcut}
+                    onRemoveShortcut={handleRemoveShortcut}
                     sourcePrefix="mobile"
                   />
                 </LeftWorkspacePanel>
@@ -424,10 +634,16 @@ export function PromptWorkspacePage() {
                   issues={issues}
                   onModelChange={setSelectedModel}
                   onProviderChange={setProvider}
-                  onAddVariable={addVariable}
-                  onRemoveVariable={removeVariable}
+                  onAddVariable={handleAddVariable}
+                  onRemoveVariable={handleRemoveVariable}
                   onSeparatorChange={handleSeparatorChange}
                   onCopyFixRequest={handleCopyFixRequest}
+                  isPimSource={isPimSource}
+                  compilerTargets={Object.entries(
+                    activePimConfig?.compiler.targets ?? {}
+                  ).map(([id, target]) => ({ id, format: target.format }))}
+                  selectedCompilerTarget={selectedPimTarget}
+                  onCompilerTargetChange={setSelectedPimTarget}
                 />
               </SheetContent>
             </Sheet>
@@ -442,6 +658,7 @@ export function PromptWorkspacePage() {
           tokenCount={tokenCount}
           isTokenEstimate={tokenCountsAreEstimates}
           issueCount={issues.length}
+          outputLabel={isPimSource ? selectedPimTarget : undefined}
         />
       </div>
     </div>

@@ -29,6 +29,7 @@ import {
   getPromptCompletionContext,
   PROMPT_LANGUAGE_ID,
   updatePromptMarkers,
+  type PromptVariableStyle,
 } from "../monaco/register-prompt-language"
 import { PROMPT_EDITOR_THEME_NAMES } from "../monaco/setup-monaco"
 import { useVimMode, useVimModePreference } from "../hooks/use-vim-mode"
@@ -72,6 +73,8 @@ interface PromptEditorProps {
   onChange: (content: string) => void
   onToggleSegmentLock: (name: string) => void
   onLockedEdit: () => void
+  variableStyle?: PromptVariableStyle
+  commentPrefix?: string
 }
 
 function PromptEditorComponent(
@@ -89,6 +92,8 @@ function PromptEditorComponent(
     onChange,
     onToggleSegmentLock,
     onLockedEdit,
+    variableStyle = "at",
+    commentPrefix = "//",
   }: PromptEditorProps,
   ref: React.ForwardedRef<PromptEditorHandle>
 ) {
@@ -139,7 +144,9 @@ function PromptEditorComponent(
       separator,
       variables,
       segments,
-      shortcuts
+      shortcuts,
+      variableStyle,
+      commentPrefix
     )
     const model = editorInstance.getModel()
     if (model) monacoInstance.editor.setModelLanguage(model, PROMPT_LANGUAGE_ID)
@@ -151,6 +158,8 @@ function PromptEditorComponent(
     separator,
     shortcuts,
     variables,
+    variableStyle,
+    commentPrefix,
   ])
 
   useEffect(() => {
@@ -166,6 +175,7 @@ function PromptEditorComponent(
       const insertedText = event.changes[0]?.text
       if (
         insertedText !== "@" &&
+        insertedText !== "{" &&
         insertedText !== "\\" &&
         insertedText !== segmentTrigger
       )
@@ -180,7 +190,8 @@ function PromptEditorComponent(
         const beforeCursor = model
           .getLineContent(position.lineNumber)
           .slice(0, position.column - 1)
-        if (!getPromptCompletionContext(beforeCursor, separator)) return
+        if (!getPromptCompletionContext(beforeCursor, separator, variableStyle))
+          return
 
         editorInstance.trigger(
           "prompt-workspace",
@@ -194,7 +205,7 @@ function PromptEditorComponent(
       subscription.dispose()
       if (triggerTimer !== null) window.clearTimeout(triggerTimer)
     }
-  }, [editorInstance, separator])
+  }, [editorInstance, separator, variableStyle])
 
   useEffect(() => {
     if (!editorInstance) return

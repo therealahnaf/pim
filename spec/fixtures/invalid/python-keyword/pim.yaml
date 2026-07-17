@@ -1,0 +1,6 @@
+spec: pim/v0.1
+workspace:
+  name: python-keyword
+variables:
+  class:
+    required: true

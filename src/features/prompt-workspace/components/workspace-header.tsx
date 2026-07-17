@@ -1,5 +1,5 @@
 import { memo } from "react"
-import { Copy, PanelLeft, SlidersHorizontal } from "lucide-react"
+import { Copy, FileCode2, PanelLeft, SlidersHorizontal } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -10,6 +10,7 @@ import {
 
 import { ActionMenubar } from "./action-menubar"
 import { ThemeToggle } from "./theme-toggle"
+import type { ResolvedPimMapping } from "../domain/pim-config"
 
 interface WorkspaceHeaderProps {
   onOpenSegments: () => void
@@ -20,6 +21,10 @@ interface WorkspaceHeaderProps {
   onCopyFString: () => void
   onCopyDocstring: () => void
   onImport: (file: File) => void
+  workspaceName?: string
+  activeFilePath?: string
+  isDirty?: boolean
+  activeMappings?: ResolvedPimMapping[]
 }
 
 export const WorkspaceHeader = memo(function WorkspaceHeader({
@@ -31,7 +36,12 @@ export const WorkspaceHeader = memo(function WorkspaceHeader({
   onCopyFString,
   onCopyDocstring,
   onImport,
+  workspaceName,
+  activeFilePath,
+  isDirty = false,
+  activeMappings = [],
 }: WorkspaceHeaderProps) {
+  const activeFileName = activeFilePath?.split("/").at(-1)
   return (
     <header className="grid h-12 shrink-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center border-b bg-background lg:grid-cols-[18rem_minmax(0,1fr)_18rem]">
       <div className="flex items-center gap-2 px-2 lg:px-4">
@@ -45,14 +55,41 @@ export const WorkspaceHeader = memo(function WorkspaceHeader({
         >
           <PanelLeft />
         </Button>
-        <span className="hidden text-xs font-medium tracking-wide text-muted-foreground lg:inline">
-          PROMPT WORKSPACE
-        </span>
+        <div className="hidden min-w-0 items-baseline gap-2 lg:flex">
+          <span className="text-base font-semibold tracking-[-0.08em]">
+            pim
+          </span>
+          <span className="truncate font-mono text-[9px] tracking-wide text-muted-foreground uppercase">
+            {workspaceName ?? "open workspace"}
+          </span>
+        </div>
       </div>
 
       <div className="flex min-w-0 items-center justify-between border-x px-3 lg:px-4">
-        <div className="min-w-0">
-          <h1 className="truncate text-sm font-medium">Prompt Editor</h1>
+        <div className="flex min-w-0 items-center gap-2">
+          <FileCode2 className="size-3.5 shrink-0 text-muted-foreground" />
+          <h1 className="truncate font-mono text-xs font-medium">
+            {activeFileName ?? "scratch.prompt.md"}
+          </h1>
+          {isDirty && (
+            <span
+              className="size-1.5 shrink-0 rounded-full bg-primary"
+              aria-label="Unsaved changes"
+            />
+          )}
+          {activeMappings.slice(0, 1).map((mapping) => (
+            <span
+              key={`${mapping.kind}:${mapping.name}`}
+              className="hidden shrink-0 border border-border bg-muted px-1.5 py-0.5 font-mono text-[9px] text-muted-foreground xl:inline"
+            >
+              {mapping.kind === "agents" ? "agent" : "prompt"}:{mapping.name}
+            </span>
+          ))}
+          {activeMappings.length > 1 && (
+            <span className="hidden text-[9px] text-muted-foreground xl:inline">
+              +{activeMappings.length - 1}
+            </span>
+          )}
         </div>
         <Tooltip>
           <TooltipTrigger

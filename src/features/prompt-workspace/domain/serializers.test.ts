@@ -61,6 +61,7 @@ describe("serializers", () => {
   it("round-trips a complete workspace through Markdown", () => {
     const workspace = {
       schemaVersion: 1 as const,
+      commentPrefix: "//",
       content: "<role>\nHello 🌍\n</role>",
       segmentLibrary: BUILT_IN_SEGMENTS,
       shortcuts: BUILT_IN_SHORTCUTS,
@@ -73,5 +74,12 @@ describe("serializers", () => {
     const file = serializeWorkspaceMarkdown(workspace)
     expect(parseWorkspaceFile(file)).toEqual(workspace)
     expect(contentFromMarkdown(file)).toBe(workspace.content)
+
+    const legacyFile = file.replace(
+      "pim-workbench:v1:",
+      "prompt-editor-workspace:v1:"
+    )
+    expect(parseWorkspaceFile(legacyFile)).toEqual(workspace)
+    expect(contentFromMarkdown(legacyFile)).toBe(workspace.content)
   })
 })

@@ -1,0 +1,8 @@
+spec: pim/v0.1
+workspace:
+  name: missing-target
+compiler:
+  defaultTarget: xml
+  targets:
+    plain:
+      format: plain

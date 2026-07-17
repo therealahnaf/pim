@@ -151,4 +151,147 @@ describe("mounted directory workspace", () => {
       result.current.directory?.entries.map((entry) => entry.name)
     ).toEqual(["archive", "prompts", "new-prompt.md", "prompt.md"])
   })
+
+  it("recognizes a PIM workspace and maps the active prompt file", async () => {
+    const supportPrompt = createMockFileHandle(
+      "support.prompt.md",
+      "## Role\nYou are a support specialist."
+    )
+    const agentsDirectory = createMockDirectoryHandle("agents", {
+      "support.prompt.md": supportPrompt,
+    })
+    const promptsDirectory = createMockDirectoryHandle("prompts", {
+      agents: agentsDirectory,
+    })
+    const configFile = createMockFileHandle(
+      "pim.yaml",
+      `spec: pim/v0.1
+workspace:
+  name: support
+agents:
+  support: agents/support.prompt.md
+variables:
+  customer_name:
+    required: true
+`
+    )
+    const root = createMockDirectoryHandle("support", {
+      "pim.yaml": configFile,
+      prompts: promptsDirectory,
+    })
+    Object.defineProperty(window, "showDirectoryPicker", {
+      configurable: true,
+      value: vi.fn(async () => root),
+    })
+    const onOpenContent = vi.fn()
+    const { result } = renderHook(() =>
+      useMountedDirectory("Initial editor content", onOpenContent)
+    )
+
+    await act(async () => {
+      expect(await result.current.mountDirectory()).toBe(true)
+    })
+    expect(result.current.pimWorkspaceStatus).toBe("ready")
+    expect(result.current.pimConfig?.workspace.name).toBe("support")
+    expect(result.current.pimConfigDiagnostics).toEqual([])
+
+    const mountedConfig = result.current.pimConfig
+    if (!mountedConfig) throw new Error("PIM config was not loaded")
+    await act(async () => {
+      expect(
+        await result.current.savePimConfig({
+          ...mountedConfig,
+          variables: {
+            ...mountedConfig.variables,
+            locale: {
+              required: false,
+              requestSpecific: false,
+              default: "en-US",
+            },
+          },
+        })
+      ).toBe(true)
+    })
+    expect(result.current.pimConfig?.variables.locale?.default).toBe("en-US")
+    expect(configFile.readContent()).toContain("locale:")
+
+    const promptRoot = result.current.directory?.entries.find(
+      (entry) => entry.kind === "directory" && entry.name === "prompts"
+    )
+    if (!promptRoot || promptRoot.kind !== "directory") {
+      throw new Error("Prompt directory was not found")
+    }
+    await act(async () => {
+      expect(await result.current.expandDirectory(promptRoot.path)).toBe(true)
+    })
+    const expandedPromptRoot = result.current.directory?.entries.find(
+      (entry) => entry.path === "prompts" && entry.kind === "directory"
+    )
+    if (!expandedPromptRoot || expandedPromptRoot.kind !== "directory") {
+      throw new Error("Expanded prompt directory was not found")
+    }
+    const agentsEntry = expandedPromptRoot.children?.find(
+      (entry) => entry.path === "prompts/agents"
+    )
+    if (!agentsEntry || agentsEntry.kind !== "directory") {
+      throw new Error("Agent prompt directory was not found")
+    }
+    await act(async () => {
+      expect(await result.current.expandDirectory(agentsEntry.path)).toBe(true)
+    })
+    const refreshedPromptRoot = result.current.directory?.entries.find(
+      (entry) => entry.path === "prompts" && entry.kind === "directory"
+    )
+    if (!refreshedPromptRoot || refreshedPromptRoot.kind !== "directory") {
+      throw new Error("Refreshed prompt directory was not found")
+    }
+    const expandedAgentsEntry = refreshedPromptRoot.children?.find(
+      (entry) => entry.path === "prompts/agents"
+    )
+    if (!expandedAgentsEntry || expandedAgentsEntry.kind !== "directory") {
+      throw new Error("Expanded agent prompt directory was not found")
+    }
+    const promptEntry = expandedAgentsEntry.children?.find(
+      (entry) => entry.path === "prompts/agents/support.prompt.md"
+    )
+    if (!promptEntry || promptEntry.kind !== "file") {
+      throw new Error("Mapped prompt file was not found")
+    }
+    await act(async () => {
+      expect(await result.current.openFile(promptEntry)).toBe(true)
+    })
+
+    expect(onOpenContent).toHaveBeenCalledWith(
+      "## Role\nYou are a support specialist."
+    )
+    expect(result.current.activeMappings).toEqual([
+      expect.objectContaining({ kind: "agents", name: "support" }),
+    ])
+  })
+
+  it("identifies a mounted directory without pim.yaml", async () => {
+    const root = createMockDirectoryHandle("legacy", {
+      "prompt.md": createMockFileHandle("prompt.md", "Legacy prompt"),
+    })
+    Object.defineProperty(window, "showDirectoryPicker", {
+      configurable: true,
+      value: vi.fn(async () => root),
+    })
+    const { result } = renderHook(() => useMountedDirectory("", vi.fn()))
+
+    await act(async () => {
+      expect(await result.current.mountDirectory()).toBe(true)
+    })
+    expect(result.current.pimWorkspaceStatus).toBe("missing-config")
+    expect(result.current.pimConfig).toBeNull()
+
+    await act(async () => {
+      expect(await result.current.initializePimWorkspace()).toBe(true)
+    })
+    expect(result.current.pimWorkspaceStatus).toBe("ready")
+    expect(result.current.pimConfig?.workspace.name).toBe("legacy")
+    expect(
+      result.current.directory?.entries.map((entry) => entry.name)
+    ).toEqual(["prompts", "pim.yaml", "prompt.md"])
+  })
 })

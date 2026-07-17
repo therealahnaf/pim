@@ -28,6 +28,33 @@ describe("getPromptCompletionContext", () => {
     ).toBeNull()
   })
 
+  it("supports @ and double-curly completion in PIM source", () => {
+    expect(
+      getPromptCompletionContext(
+        "Hello @cust",
+        SEPARATOR_PRESETS.markdown,
+        "double-curly"
+      )
+    ).toEqual({
+      kind: "variable",
+      partial: "cust",
+      startColumn: 8,
+      replaceStartColumn: 7,
+    })
+    expect(
+      getPromptCompletionContext(
+        "Hello {{ cust",
+        SEPARATOR_PRESETS.markdown,
+        "double-curly"
+      )
+    ).toEqual({
+      kind: "variable",
+      partial: "cust",
+      startColumn: 10,
+      replaceStartColumn: 7,
+    })
+  })
+
   it("recognizes shortcut triggers at token boundaries", () => {
     expect(getPromptCompletionContext("\\", SEPARATOR_PRESETS.html)).toEqual({
       kind: "shortcut",

@@ -79,4 +79,52 @@ describe("ToolsPanel", () => {
     )
     expect(onRemoveVariable).toHaveBeenCalledWith("name")
   })
+
+  it("selects compiler output without changing PIM source boundaries", async () => {
+    const user = userEvent.setup()
+    const onCompilerTargetChange = vi.fn()
+    render(
+      <ToolsPanel
+        idPrefix="test-pim"
+        model={DEFAULT_MODEL}
+        providerId="openai"
+        tokenCount={42}
+        cacheFriendlyTokenCount={24}
+        isCounting={false}
+        isTokenEstimate={false}
+        variables={[]}
+        separator={{
+          id: "markdown",
+          label: "Markdown headings",
+          mode: "heading",
+          openStart: "## ",
+          openEnd: "",
+          closeStart: "",
+          closeEnd: "",
+          headingLevel: 2,
+        }}
+        issues={[]}
+        isPimSource
+        compilerTargets={[
+          { id: "markdown", format: "markdown" },
+          { id: "xml", format: "xml" },
+        ]}
+        selectedCompilerTarget="markdown"
+        onCompilerTargetChange={onCompilerTargetChange}
+        onModelChange={vi.fn()}
+        onProviderChange={vi.fn()}
+        onAddVariable={vi.fn()}
+        onRemoveVariable={vi.fn()}
+        onSeparatorChange={() => true}
+        onCopyFixRequest={vi.fn()}
+      />
+    )
+
+    expect(
+      screen.getByRole("combobox", { name: "Source boundaries" })
+    ).toBeDisabled()
+    await user.click(screen.getByRole("combobox", { name: "Compile target" }))
+    await user.click(screen.getByRole("option", { name: "xml · XML" }))
+    expect(onCompilerTargetChange).toHaveBeenCalledWith("xml")
+  })
 })
