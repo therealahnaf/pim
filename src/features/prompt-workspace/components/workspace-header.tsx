@@ -19,7 +19,7 @@ const landingUrl =
 interface WorkspaceHeaderProps {
   onOpenSegments: () => void
   onOpenTools: () => void
-  onCopyEscaped: () => void
+  onCopySource: () => void
   onPreview: () => void
   onSaveMarkdown: () => void
   onCopyFString: () => void
@@ -34,7 +34,7 @@ interface WorkspaceHeaderProps {
 export const WorkspaceHeader = memo(function WorkspaceHeader({
   onOpenSegments,
   onOpenTools,
-  onCopyEscaped,
+  onCopySource,
   onPreview,
   onSaveMarkdown,
   onCopyFString,
@@ -106,14 +106,14 @@ export const WorkspaceHeader = memo(function WorkspaceHeader({
                 type="button"
                 variant="ghost"
                 size="icon-sm"
-                aria-label="Copy escaped prompt"
-                onClick={onCopyEscaped}
+                aria-label="Copy editor content"
+                onClick={onCopySource}
               />
             }
           >
             <Copy />
           </TooltipTrigger>
-          <TooltipContent>Copy escaped string</TooltipContent>
+          <TooltipContent>Copy editor content</TooltipContent>
         </Tooltip>
       </div>
 

@@ -408,6 +408,74 @@ test("renders the workspace and creates a custom segment", async ({ page }) => {
   ).toBeVisible()
 })
 
+test("opens Monaco find and controls zoom from the editor toolbar", async ({
+  page,
+}) => {
+  await page.goto("/")
+
+  const editor = page.getByTestId("prompt-editor-drop")
+  const editorTextLayer = editor.locator(".view-lines")
+  await expect(editorTextLayer).toBeVisible()
+  await expect
+    .poll(() =>
+      editorTextLayer.evaluate((element) =>
+        Number.parseFloat(getComputedStyle(element).fontSize)
+      )
+    )
+    .toBeGreaterThan(0)
+  const initialFontSize = await editorTextLayer.evaluate((element) =>
+    Number.parseFloat(getComputedStyle(element).fontSize)
+  )
+
+  await page.getByRole("button", { name: "Zoom out editor" }).click()
+  await expect
+    .poll(() =>
+      editorTextLayer.evaluate((element) =>
+        Number.parseFloat(getComputedStyle(element).fontSize)
+      )
+    )
+    .toBeLessThan(initialFontSize)
+
+  await page.getByRole("button", { name: "Reset editor zoom" }).click()
+  await expect
+    .poll(() =>
+      editorTextLayer.evaluate((element) =>
+        Number.parseFloat(getComputedStyle(element).fontSize)
+      )
+    )
+    .toBe(initialFontSize)
+
+  const editorInput = page.getByRole("textbox", { name: "Editor content" })
+  await editorInput.focus()
+  await page.keyboard.press("Control+Minus")
+  await expect
+    .poll(() =>
+      editorTextLayer.evaluate((element) =>
+        Number.parseFloat(getComputedStyle(element).fontSize)
+      )
+    )
+    .toBeLessThan(initialFontSize)
+
+  await page.keyboard.press("Control+Shift+Equal")
+  await expect
+    .poll(() =>
+      editorTextLayer.evaluate((element) =>
+        Number.parseFloat(getComputedStyle(element).fontSize)
+      )
+    )
+    .toBe(initialFontSize)
+
+  const findWidget = editor.locator(".find-widget")
+  await page.getByRole("button", { name: "Search editor" }).click()
+  await expect(findWidget).toHaveAttribute("aria-hidden", "false")
+  await page.keyboard.press("Escape")
+  await expect(findWidget).toHaveAttribute("aria-hidden", "true")
+
+  await editorInput.focus()
+  await page.keyboard.press("Control+f")
+  await expect(findWidget).toHaveAttribute("aria-hidden", "false")
+})
+
 test("mounts a directory and edits, saves, and creates prompt files", async ({
   page,
 }) => {
@@ -782,16 +850,18 @@ test("shows cache and live segment token guidance while excluding comments", asy
   await expect(roleTokenBadge).not.toContainText("0 tokens")
   const initialRoleCount = await roleTokenBadge.textContent()
 
-  await replaceEditorContent(
-    page,
-    `<role>
+  const editorSource = `<role>
 ${"Use precise language and verify constraints. ".repeat(12)}
 // internal project note
 </role>
 <main_task>
 Ask @name for the requested output.
 </main_task>`
-  )
+  await replaceEditorContent(page, editorSource)
+  await expect
+    .poll(() => workspaceContent(page))
+    .toContain("// internal project note")
+  const persistedEditorSource = await workspaceContent(page)
   await expect
     .poll(() => roleTokenBadge.textContent())
     .not.toBe(initialRoleCount)
@@ -802,10 +872,13 @@ Ask @name for the requested output.
   await expect(preview).not.toContainText("internal project note")
   await page.keyboard.press("Escape")
 
-  await page.getByRole("button", { name: "Copy escaped prompt" }).click()
+  await page.getByRole("button", { name: "Copy editor content" }).click()
   const copied = await page.evaluate(() => navigator.clipboard.readText())
-  expect(copied).not.toContain("internal project note")
-  expect(JSON.parse(copied)).toContain("Ask @name")
+  const normalizeLineEndings = (value: string) => value.replaceAll("\r\n", "\n")
+  expect(normalizeLineEndings(copied)).toBe(
+    normalizeLineEndings(persistedEditorSource)
+  )
+  expect(copied).toContain("// internal project note")
 })
 
 test("locks a segment until the user explicitly unlocks it", async ({

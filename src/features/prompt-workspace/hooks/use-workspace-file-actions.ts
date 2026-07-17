@@ -4,7 +4,6 @@ import { toast } from "sonner"
 import { compilePrompt } from "../domain/compiler"
 import {
   serializeDocstring,
-  serializeEscapedString,
   serializeFString,
   serializeRepairRequest,
 } from "../domain/serializers"
@@ -48,14 +47,14 @@ export function useWorkspaceFileActions({
 }: UseWorkspaceFileActionsOptions) {
   const outputContent =
     compiledContent ?? compilePrompt(workspace.content, workspace.commentPrefix)
-  const copyEscaped = useCallback(async () => {
+  const copySource = useCallback(async () => {
     try {
-      await copyText(serializeEscapedString(outputContent))
-      toast.success("Escaped prompt copied.")
+      await copyText(workspace.content)
+      toast.success("Editor content copied.")
     } catch {
       toast.error("The prompt could not be copied.")
     }
-  }, [outputContent])
+  }, [workspace.content])
 
   const copyFString = useCallback(async () => {
     try {
@@ -130,7 +129,7 @@ export function useWorkspaceFileActions({
   )
 
   return {
-    copyEscaped,
+    copySource,
     copyFString,
     copyDocstring,
     copyRepairRequest,

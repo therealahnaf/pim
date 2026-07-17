@@ -10,9 +10,16 @@ import {
 } from "react"
 import Editor, { type OnChange, type OnMount } from "@monaco-editor/react"
 import { useDroppable } from "@dnd-kit/core"
+import { RotateCcw, Search, ZoomIn, ZoomOut } from "lucide-react"
 import type { editor } from "monaco-editor"
 import { useTheme } from "next-themes"
 
+import { Button } from "@/components/ui/button"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
 
 import type { CacheFriendlyPrefix } from "../domain/cache-analysis"
@@ -37,6 +44,10 @@ import { SegmentMoveHandle } from "./segment-move-handle"
 import { VimModeBar } from "./vim-mode-bar"
 
 type Monaco = typeof import("monaco-editor/esm/vs/editor/editor.api.js")
+
+const DEFAULT_EDITOR_FONT_SIZE = 14
+const MIN_EDITOR_FONT_SIZE = 10
+const MAX_EDITOR_FONT_SIZE = 24
 
 function changeTouchesRange(
   change: editor.IModelContentChangedEvent["changes"][number],
@@ -99,6 +110,7 @@ function PromptEditorComponent(
 ) {
   const [editorInstance, setEditorInstance] =
     useState<editor.IStandaloneCodeEditor | null>(null)
+  const [editorFontSize, setEditorFontSize] = useState(DEFAULT_EDITOR_FONT_SIZE)
   const vimStatusRef = useRef<HTMLDivElement>(null)
   const [isVimEnabled, setIsVimEnabled] = useVimModePreference()
   const { resolvedTheme } = useTheme()
@@ -119,11 +131,59 @@ function PromptEditorComponent(
   const lockedEditPendingRef = useRef(false)
   const { setNodeRef, isOver } = useDroppable({ id: "prompt-editor-drop" })
 
+  const zoomOutEditor = useCallback(() => {
+    setEditorFontSize((size) => Math.max(MIN_EDITOR_FONT_SIZE, size - 1))
+  }, [])
+
+  const zoomInEditor = useCallback(() => {
+    setEditorFontSize((size) => Math.min(MAX_EDITOR_FONT_SIZE, size + 1))
+  }, [])
+
   const handleMount = useCallback<OnMount>((mountedEditor, mountedMonaco) => {
     setEditorInstance(mountedEditor)
     setMonacoInstance(mountedMonaco)
     mountedEditor.focus()
   }, [])
+
+  const runEditorAction = useCallback(
+    (actionId: string) => {
+      if (!editorInstance) return
+      editorInstance.focus()
+      editorInstance.trigger("prompt-workspace.toolbar", actionId, null)
+    },
+    [editorInstance]
+  )
+
+  useEffect(() => {
+    if (!editorInstance || !monacoInstance) return
+
+    const zoomOutAction = editorInstance.addAction({
+      id: "prompt-workspace.zoom-out",
+      label: "Zoom Out Editor",
+      keybindings: [
+        monacoInstance.KeyMod.CtrlCmd | monacoInstance.KeyCode.Minus,
+        monacoInstance.KeyMod.CtrlCmd | monacoInstance.KeyCode.NumpadSubtract,
+      ],
+      run: zoomOutEditor,
+    })
+    const zoomInAction = editorInstance.addAction({
+      id: "prompt-workspace.zoom-in",
+      label: "Zoom In Editor",
+      keybindings: [
+        monacoInstance.KeyMod.CtrlCmd | monacoInstance.KeyCode.Equal,
+        monacoInstance.KeyMod.CtrlCmd |
+          monacoInstance.KeyMod.Shift |
+          monacoInstance.KeyCode.Equal,
+        monacoInstance.KeyMod.CtrlCmd | monacoInstance.KeyCode.NumpadAdd,
+      ],
+      run: zoomInEditor,
+    })
+
+    return () => {
+      zoomOutAction.dispose()
+      zoomInAction.dispose()
+    }
+  }, [editorInstance, monacoInstance, zoomInEditor, zoomOutEditor])
 
   useEffect(() => {
     if (!editorInstance) return
@@ -457,6 +517,91 @@ function PromptEditorComponent(
       )}
       data-testid="prompt-editor-drop"
     >
+      <div className="flex h-8 shrink-0 items-center justify-between border-b border-border bg-muted/40 px-2">
+        <span className="font-mono text-[9px] tracking-wide text-muted-foreground uppercase">
+          Prompt source
+        </span>
+        <div
+          className="flex items-center gap-0.5"
+          role="toolbar"
+          aria-label="Editor tools"
+        >
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
+            className="h-6 gap-1 px-1.5 text-[10px] text-muted-foreground hover:text-foreground"
+            aria-label="Search editor"
+            disabled={!editorInstance}
+            onClick={() => runEditorAction("actions.find")}
+          >
+            <Search />
+            <span>Find</span>
+            <kbd className="border border-border bg-background px-1 font-mono text-[8px] leading-4 text-muted-foreground">
+              Ctrl F
+            </kbd>
+          </Button>
+          <span className="mx-1 h-3 w-px bg-border" aria-hidden="true" />
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-xs"
+                  aria-label="Zoom out editor"
+                  disabled={
+                    !editorInstance || editorFontSize <= MIN_EDITOR_FONT_SIZE
+                  }
+                  onClick={zoomOutEditor}
+                />
+              }
+            >
+              <ZoomOut />
+            </TooltipTrigger>
+            <TooltipContent>Zoom out editor (Ctrl -)</TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-xs"
+                  aria-label="Reset editor zoom"
+                  disabled={
+                    !editorInstance ||
+                    editorFontSize === DEFAULT_EDITOR_FONT_SIZE
+                  }
+                  onClick={() => setEditorFontSize(DEFAULT_EDITOR_FONT_SIZE)}
+                />
+              }
+            >
+              <RotateCcw />
+            </TooltipTrigger>
+            <TooltipContent>Reset editor zoom</TooltipContent>
+          </Tooltip>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-xs"
+                  aria-label="Zoom in editor"
+                  disabled={
+                    !editorInstance || editorFontSize >= MAX_EDITOR_FONT_SIZE
+                  }
+                  onClick={zoomInEditor}
+                />
+              }
+            >
+              <ZoomIn />
+            </TooltipTrigger>
+            <TooltipContent>Zoom in editor (Ctrl +)</TooltipContent>
+          </Tooltip>
+        </div>
+      </div>
       <div className="relative min-h-0 flex-1">
         <Editor
           defaultValue={content}
@@ -485,8 +630,8 @@ function PromptEditorComponent(
             lineNumbersMinChars: 3,
             lineDecorationsWidth: 18,
             padding: { top: 12, bottom: 18 },
-            fontSize: 14,
-            lineHeight: 24,
+            fontSize: editorFontSize,
+            lineHeight: Math.round(editorFontSize * (24 / 14)),
             scrollBeyondLastLine: false,
             renderLineHighlight: "line",
             wordWrap: "on",

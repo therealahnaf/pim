@@ -259,7 +259,7 @@ export function PromptWorkspacePage() {
     ]
   )
   const {
-    copyEscaped,
+    copySource,
     copyFString,
     copyDocstring,
     copyRepairRequest,
@@ -483,7 +483,7 @@ export function PromptWorkspacePage() {
         <WorkspaceHeader
           onOpenSegments={() => setSegmentsOpen(true)}
           onOpenTools={() => setToolsOpen(true)}
-          onCopyEscaped={copyEscaped}
+          onCopySource={copySource}
           onPreview={() => setPreviewOpen(true)}
           onSaveMarkdown={saveMarkdown}
           onCopyFString={copyFString}

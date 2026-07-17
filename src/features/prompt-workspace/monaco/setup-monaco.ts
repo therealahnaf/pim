@@ -1,5 +1,6 @@
 import { loader } from "@monaco-editor/react"
 import * as monaco from "monaco-editor/esm/vs/editor/editor.api.js"
+import "monaco-editor/esm/vs/editor/contrib/find/browser/findController.js"
 import "monaco-editor/esm/vs/editor/contrib/folding/browser/folding.js"
 import "monaco-editor/esm/vs/editor/contrib/linesOperations/browser/linesOperations.js"
 import "monaco-editor/esm/vs/editor/contrib/snippet/browser/snippetController2.js"
