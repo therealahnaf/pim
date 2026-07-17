@@ -116,6 +116,12 @@
   --sidebar-accent-foreground: oklch(0.987 0.002 197.1);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.56 0.021 213.5);
+  --brand-wash: color-mix(in oklch, var(--primary) 38%, var(--background));
+  --brand-soft: color-mix(in oklch, var(--primary) 14%, var(--card));
+  --paper: oklch(0.148 0.004 228.8);
+  --rail: oklch(0.18 0.006 225);
+  --ink-soft: oklch(0.72 0.014 214.4);
+  --grid-line: color-mix(in oklch, var(--border) 52%, transparent);
 }
 
 @layer base {

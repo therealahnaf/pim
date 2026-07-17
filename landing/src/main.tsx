@@ -7,7 +7,7 @@ import { ThemeProvider } from "@/components/theme-provider.tsx"
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <ThemeProvider defaultTheme="light" storageKey="pim-landing-theme">
+    <ThemeProvider defaultTheme="dark" storageKey="pim-landing-theme-v2">
       <App />
     </ThemeProvider>
   </StrictMode>
