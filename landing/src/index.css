@@ -2324,7 +2324,7 @@ main {
   .desktop-nav {
     display: none;
   }
-  .topbar-actions > button:not(.mobile-menu) {
+  .topbar-actions > :not(.mobile-menu) {
     display: none;
   }
   .mobile-menu {
