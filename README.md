@@ -97,6 +97,18 @@ npm run dev
 
 The app opens at `http://localhost:5173` by default.
 
+The product landing page is a separate Vite app. Run it in a second terminal:
+
+```bash
+cd landing
+npm install
+npm run dev -- --port 5174
+```
+
+In development, the landing page opens the editor at `http://localhost:5173`, and the PIM
+brand in the editor returns to `http://localhost:5174`. Deployments can override those
+destinations with `VITE_EDITOR_URL` and `VITE_LANDING_URL`.
+
 ## Quality gates
 
 ```bash

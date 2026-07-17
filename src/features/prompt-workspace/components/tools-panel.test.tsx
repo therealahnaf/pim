@@ -124,7 +124,7 @@ describe("ToolsPanel", () => {
       screen.getByRole("combobox", { name: "Source boundaries" })
     ).toBeDisabled()
     await user.click(screen.getByRole("combobox", { name: "Compile target" }))
-    await user.click(screen.getByRole("option", { name: "xml · XML" }))
+    await user.click(await screen.findByRole("option", { name: "xml · XML" }))
     expect(onCompilerTargetChange).toHaveBeenCalledWith("xml")
   })
 })

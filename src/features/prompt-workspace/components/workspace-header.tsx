@@ -12,6 +12,10 @@ import { ActionMenubar } from "./action-menubar"
 import { ThemeToggle } from "./theme-toggle"
 import type { ResolvedPimMapping } from "../domain/pim-config"
 
+const landingUrl =
+  import.meta.env.VITE_LANDING_URL?.trim() ||
+  (import.meta.env.DEV ? "http://localhost:5174" : "/")
+
 interface WorkspaceHeaderProps {
   onOpenSegments: () => void
   onOpenTools: () => void
@@ -55,14 +59,18 @@ export const WorkspaceHeader = memo(function WorkspaceHeader({
         >
           <PanelLeft />
         </Button>
-        <div className="hidden min-w-0 items-baseline gap-2 lg:flex">
+        <a
+          href={landingUrl}
+          className="hidden min-w-0 items-baseline gap-2 outline-none hover:text-primary focus-visible:ring-1 focus-visible:ring-ring lg:flex"
+          aria-label="Go to PIM home"
+        >
           <span className="text-base font-semibold tracking-[-0.08em]">
             pim
           </span>
           <span className="truncate font-mono text-[9px] tracking-wide text-muted-foreground uppercase">
             {workspaceName ?? "open workspace"}
           </span>
-        </div>
+        </a>
       </div>
 
       <div className="flex min-w-0 items-center justify-between border-x px-3 lg:px-4">

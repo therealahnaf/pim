@@ -1,6 +1,6 @@
 # The Prompt Development Environment
 
-*A professional authoring workspace positioned as “Neovim for prompts”*
+_A professional authoring workspace positioned as “Neovim for prompts”_
 
 **Build prompts faster. Structure them correctly. See problems before the model does.**
 
@@ -9,8 +9,7 @@
 - **Safe:** Live validation, locking and preview
 - **Portable:** Reliable imports and production-ready exports
 
-*Prepared as a business, product and sales positioning document*
-
+_Prepared as a business, product and sales positioning document_
 
 # 1. Executive Summary
 
@@ -27,7 +26,6 @@ The product should therefore be sold not as another prompt generator, prompt lib
 > **Category statement**
 >
 > A Prompt Development Environment (PDE) is to prompts what an IDE is to code: a place to compose, navigate, validate, optimize, document and export an important machine-readable artifact.
-
 
 ## The promise
 
@@ -73,11 +71,10 @@ The analogy works because prompts are increasingly code-like: they contain struc
 >
 > The speed and control of a developer editor, redesigned for anyone who works with AI.
 
-
 ## What the positioning should imply
 
 | **Neovim quality** | **Prompt-editor interpretation**                                 | **User benefit**                                   |
-|--------------------|------------------------------------------------------------------|----------------------------------------------------|
+| ------------------ | ---------------------------------------------------------------- | -------------------------------------------------- |
 | Speed              | Drag, type, autocomplete and rearrange without breaking flow     | More prompt iterations in less time                |
 | Structure          | Segments, separators, variables and live parsing                 | Complex prompts remain understandable              |
 | Diagnostics        | Errors, token pressure and duplication are visible while writing | Problems are corrected before execution            |
@@ -113,7 +110,7 @@ The Prompt Report catalogues 58 text-based prompting techniques, while human-in-
 One engine, two levels of sophistication
 
 | **User group**         | **What they are trying to do**                               | **Current friction**                                                | **What wins them**                                         |
-|------------------------|--------------------------------------------------------------|---------------------------------------------------------------------|------------------------------------------------------------|
+| ---------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------- | ---------------------------------------------------------- |
 | Developers             | Create reusable prompt templates for applications and agents | Escaping, variables, provider formats, token budgets, brittle edits | Precision, keyboard speed, diagnostics and exports         |
 | Prompt/AI specialists  | Build and improve complex model instructions                 | Large prompts become difficult to navigate and audit                | Segments, folding, metrics and quality checks              |
 | Knowledge workers      | Get consistently better output from everyday AI tools        | They know what they want but not formal prompt techniques           | Visual structure, presets and plain-language guidance      |
@@ -124,7 +121,6 @@ One engine, two levels of sophistication
 >
 > Do not build a simplified product for non-technical users and a separate advanced product for developers. Build one structured editor with progressive disclosure: obvious basics on the surface, deeper controls available when needed.
 
-
 # 6. Product Architecture Overview
 
 How the feature set becomes one coherent experience
@@ -133,26 +129,21 @@ How the feature set becomes one coherent experience
 >
 > Provider presets, custom segments, drag-insertion and synchronization with manually typed segments.
 
-
 > **SEMANTIC EDITOR**
 >
 > Movable and collapsible segments, separator parsing, variables, comments and locked content.
-
 
 > **INTELLIGENCE LAYER**
 >
 > Tokenization, context consumption, cache eligibility, duplicate detection and authoring diagnostics.
 
-
 > **PORTABILITY LAYER**
 >
 > Preview, import, file export, escaped copies and provider-aware output formats.
 
-
 > **ASSISTED REPAIR**
 >
 > Copy With Fix Request turns detected issues into a portable correction package for any capable LLM.
-
 
 ## The ideal editing loop
 
@@ -175,7 +166,7 @@ How the feature set becomes one coherent experience
 How all 25 listed capabilities fit together
 
 | **Capability group** | **Feature numbers** | **Role in the product**                                                                                            |
-|----------------------|---------------------|--------------------------------------------------------------------------------------------------------------------|
+| -------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | Segments             | 1–4                 | Provider-aware standard segments, custom segments, drag-to-insert and automatic duplicate counters.                |
 | Prompt editor        | 5–10                | Move, collapse, autocomplete, validate and synchronize structured prompt sections.                                 |
 | Model and tools      | 11–14               | Model context, live tokens, variables and configurable separator grammars.                                         |
@@ -193,7 +184,7 @@ Feature-by-feature commercial justification
 1\. Provider-specific standard segments
 
 | **Why it is needed**      | There is no single universally optimal prompt layout. Providers differ in message roles, recommended structures, caching behavior and model-specific guidance. A curated segment set gives users a correct starting vocabulary—such as instructions, context, examples, input and output format—without forcing them to study documentation before every prompt. |
-|---------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **For developers**        | Developers can start from provider-aligned scaffolds instead of rebuilding templates and can switch providers while seeing the structural implications.                                                                                                                                                                                                          |
 | **For everyday AI users** | Regular users get a guided outline that feels like filling in a smart document rather than learning prompt engineering from scratch.                                                                                                                                                                                                                             |
 | **Commercial value**      | This becomes a strong onboarding and retention feature: the editor delivers expertise immediately, before the user has typed a single line.                                                                                                                                                                                                                      |
@@ -202,7 +193,7 @@ Feature-by-feature commercial justification
 5\. Movable segments inside the editor
 
 | **Why it is needed**      | Prompt order can matter for readability, instruction priority and caching. Reordering a large prompt through cut-and-paste is slow and risky because users may drop delimiters, duplicate text or move only half of a section. |
-|---------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **For developers**        | A move handle turns restructuring into a safe semantic operation. The editor moves the complete segment—including its markers, content and metadata—as one unit.                                                               |
 | **For everyday AI users** | People can reorganize “what the AI should know” and “what the AI should do” visually, without understanding syntax.                                                                                                            |
 | **Commercial value**      | The feature makes complex prompt iteration feel fast and controllable, reinforcing the Neovim-style promise of efficient movement.                                                                                             |
@@ -211,7 +202,7 @@ Feature-by-feature commercial justification
 6\. Collapsible segments
 
 | **Why it is needed**      | Long prompts create cognitive overload. Even with large context windows, the human author still needs to see the architecture without scrolling through every example, document or rule. |
-|---------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **For developers**        | Developers can fold stable blocks and focus on the active section, similar to code folding in modern editors.                                                                            |
 | **For everyday AI users** | Regular users see a clean outline and can open only the part they are currently editing.                                                                                                 |
 | **Commercial value**      | Collapsing makes the product usable for both short personal prompts and long production prompts without changing the interface.                                                          |
@@ -220,7 +211,7 @@ Feature-by-feature commercial justification
 8\. Live separator and segment validation
 
 | **Why it is needed**      | Structured prompts become fragile when opening and closing markers do not match, a segment is empty, or a user partially edits syntax. Silent formatting errors are expensive because the prompt may still run while being interpreted differently from what the author intended. |
-|---------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **For developers**        | Developers receive linter-like diagnostics at authoring time instead of debugging unexpected model behavior later.                                                                                                                                                                |
 | **For everyday AI users** | Regular users get plain-language guidance such as “This section is not closed” rather than a broken prompt.                                                                                                                                                                       |
 | **Commercial value**      | Visible correctness is a trust feature. It differentiates the product from plain text areas and reduces failed first experiences.                                                                                                                                                 |
@@ -229,7 +220,7 @@ Feature-by-feature commercial justification
 9\. Two-way synchronization from manually written segments
 
 | **Why it is needed**      | Power users will sometimes type faster than they drag. If manually created sections are not reflected in the segment library, the interface and the actual prompt drift apart and the product feels restrictive. |
-|---------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **For developers**        | Developers can use direct typing while still gaining segment navigation, counters, tokens, folding and validation.                                                                                               |
 | **For everyday AI users** | Regular users can paste an existing structured prompt and immediately receive a visual map of its sections.                                                                                                      |
 | **Commercial value**      | This removes switching cost. Users do not have to rebuild existing prompts to benefit from the editor.                                                                                                           |
@@ -238,7 +229,7 @@ Feature-by-feature commercial justification
 10\. Inline segment completion when a separator begins
 
 | **Why it is needed**      | Typing a separator is an expression of intent. The editor should respond immediately with valid segment options, just as code editors provide completion after recognizable syntax. |
-|---------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **For developers**        | Developers gain keyboard-first speed and avoid misspelled or inconsistent segment names.                                                                                            |
 | **For everyday AI users** | Regular users discover available sections in context instead of searching a sidebar or documentation.                                                                               |
 | **Commercial value**      | Autocomplete creates the “Neovim for prompts” feeling: the tool keeps the user in flow while making advanced structure easier than plain typing.                                    |
@@ -247,7 +238,7 @@ Feature-by-feature commercial justification
 21\. Markdown as a separator option
 
 | **Why it is needed**      | Many people already organize instructions with headings, lists and fenced blocks. Markdown is readable in raw form, portable across tools and less visually intimidating than XML for non-technical users. |
-|---------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **For developers**        | Developers can choose XML-like tags for strict structure or Markdown headings for concise, repository-friendly prompt files.                                                                               |
 | **For everyday AI users** | Regular users can work with a familiar document style such as “## Instructions” and “## Context.”                                                                                                          |
 | **Commercial value**      | Supporting multiple separator grammars broadens adoption while preserving the same semantic segment model underneath.                                                                                      |
@@ -258,7 +249,7 @@ Feature-by-feature commercial justification
 7\. @ mention variable insertion
 
 | **Why it is needed**      | Reusable prompts need dynamic inputs, but manually remembering placeholder syntax and exact variable names creates errors. An inline @ menu makes variable insertion discoverable and consistent. |
-|---------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **For developers**        | Developers can insert known template variables without typos and quickly inspect available runtime inputs.                                                                                        |
 | **For everyday AI users** | Regular users can understand variables as fill-in fields—such as @audience, @topic or @document—without writing template syntax.                                                                  |
 | **Commercial value**      | This feature turns one-off prompts into reusable assets, increasing repeat usage and the value of saved work.                                                                                     |
@@ -267,7 +258,7 @@ Feature-by-feature commercial justification
 13\. Python-style variable naming rules and conventions
 
 | **Why it is needed**      | A prompt may be exported into code, JSON, template engines or provider SDKs. Loose variable names containing spaces, punctuation or inconsistent casing cause avoidable integration friction. |
-|---------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **For developers**        | Python-compatible identifiers and snake_case conventions provide predictable names that transfer cleanly into common development workflows.                                                   |
 | **For everyday AI users** | Regular users receive simple guidance and automatic suggestions rather than cryptic errors later.                                                                                             |
 | **Commercial value**      | A familiar, documented naming standard reduces support burden and makes templates more portable across teams and languages.                                                                   |
@@ -278,7 +269,7 @@ Feature-by-feature commercial justification
 12\. Live token conversion and context-window consumption
 
 | **Why it is needed**      | Character count is not enough. Models process tokens, tokenization varies by model, and each model has a maximum combined context. Users need to know whether their prompt is comfortably within budget before they run it. |
-|---------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **For developers**        | Developers can select the target model and make informed trade-offs between instructions, examples, retrieved context and expected output space.                                                                            |
 | **For everyday AI users** | Regular users get a simple visual meter—such as 18% used—rather than learning tokenization details.                                                                                                                         |
 | **Commercial value**      | The meter creates immediate practical value and can become a daily reason to use the editor even for prompts that will ultimately be pasted elsewhere.                                                                      |
@@ -287,7 +278,7 @@ Feature-by-feature commercial justification
 17\. Subtle highlighting of cache-eligible prompt regions
 
 | **Why it is needed**      | Caching can reduce latency and cost, but it depends on prompt layout. Stable shared prefixes are valuable; frequently changing content placed too early can invalidate later cached content. Most authors cannot see this property in ordinary text. |
-|---------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **For developers**        | Developers can structure system instructions, examples and reusable context to improve the chance of cache reuse across requests.                                                                                                                    |
 | **For everyday AI users** | Regular users receive a non-intrusive cue that some parts are reusable and should remain stable, without needing to understand KV caches.                                                                                                            |
 | **Commercial value**      | This converts an invisible infrastructure optimization into a visible authoring advantage and supports a premium “cost-aware” positioning.                                                                                                           |
@@ -296,7 +287,7 @@ Feature-by-feature commercial justification
 18\. Token count per segment
 
 | **Why it is needed**      | A total token count tells users that a prompt is large but not why. Segment-level counts reveal whether examples, background documents, output rules or duplicated instructions are consuming the budget. |
-|---------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **For developers**        | Developers can optimize the highest-cost blocks first and compare alternative prompt architectures.                                                                                                       |
 | **For everyday AI users** | Regular users can see that one pasted reference section is responsible for most of the prompt and decide whether to shorten it.                                                                           |
 | **Commercial value**      | Granular visibility makes optimization actionable and creates a natural foundation for later cost estimates and recommendations.                                                                          |
@@ -305,7 +296,7 @@ Feature-by-feature commercial justification
 24\. Duplicate Instruction Detection
 
 | **Why it is needed**      | Prompts often grow through copying, iteration and team edits. The same instruction may appear in several segments with slightly different wording, consuming tokens and potentially introducing contradictions.                                                                                      |
-|---------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **For developers**        | Developers receive a lint warning that identifies exact duplicates, near-duplicates and possibly conflicting variants before testing.                                                                                                                                                                |
 | **For everyday AI users** | Regular users get a clear explanation such as “You have asked for a concise answer in two places” and can keep the stronger version.                                                                                                                                                                 |
 | **Commercial value**      | The feature provides visible proof that the product improves prompts rather than merely storing them. It also creates measurable savings: fewer wasted tokens and cleaner instructions.                                                                                                              |
@@ -316,7 +307,7 @@ Feature-by-feature commercial justification
 16\. Preview, Export and Import workspace
 
 | **Why it is needed**      | The editable representation and the final prompt are not always identical. Comments, UI metadata, segment controls and internal identifiers should not leak into production. Users need a definitive preview before copying or exporting. |
-|---------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **For developers**        | Developers can choose code-ready formats such as escaped strings, f-strings and docstrings, while import enables round-tripping instead of one-way copy-paste.                                                                            |
 | **For everyday AI users** | Regular users can preview exactly what the AI will receive and save or reopen their work without understanding serialization.                                                                                                             |
 | **Commercial value**      | A dependable portability layer expands the product from an editor into a workflow hub and reduces fear of vendor lock-in.                                                                                                                 |
@@ -325,7 +316,7 @@ Feature-by-feature commercial justification
 19\. Non-exported comments and author notes
 
 | **Why it is needed**      | Prompts contain decisions that are not meant for the model: why a rule exists, which segment is experimental, what a variable expects or what should be tested next. Without notes, that knowledge is lost or incorrectly inserted into the prompt itself. |
-|---------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **For developers**        | Developers and reviewers can document intent beside the relevant segment without spending tokens or changing model behavior.                                                                                                                               |
 | **For everyday AI users** | Regular users can leave reminders to themselves in plain language.                                                                                                                                                                                         |
 | **Commercial value**      | Comments make saved prompts more valuable over time and prepare the product for collaboration, review and team plans.                                                                                                                                      |
@@ -334,7 +325,7 @@ Feature-by-feature commercial justification
 20\. Segment locking
 
 | **Why it is needed**      | Stable instructions are often mixed with editable task inputs. Accidental edits to a system rule, compliance block, output schema or approved brand voice can create silent regressions. |
-|---------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **For developers**        | Developers can protect validated sections while allowing variables and task-specific segments to change.                                                                                 |
 | **For everyday AI users** | Regular users can reuse a trusted template without worrying that they will damage the important parts.                                                                                   |
 | **Commercial value**      | Locking creates confidence for team sharing, approved templates and enterprise governance. It also supports future roles and permissions.                                                |
@@ -343,7 +334,7 @@ Feature-by-feature commercial justification
 25\. Copy With Fix Request
 
 | **Why it is needed**      | Automated detection can identify issues but cannot always determine the best rewrite because prompt intent is contextual. Instead of hiding uncertainty or applying aggressive automatic changes, the product can package the prompt, detected issues and a correction instruction for another LLM. |
-|---------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **For developers**        | Developers retain control, can choose their preferred model and receive a transparent repair request that is easy to inspect or modify.                                                                                                                                                             |
 | **For everyday AI users** | Regular users get a one-click bridge from “something may be wrong” to “help me correct it” without needing to write a meta-prompt.                                                                                                                                                                  |
 | **Commercial value**      | This is a strong viral and low-infrastructure feature: it delivers AI-assisted improvement without requiring the editor to host every model call. It also keeps the human in the loop.                                                                                                              |
@@ -358,7 +349,7 @@ The market already contains provider playgrounds and prompt-management platforms
 Its sharpest differentiation is semantic authoring. The editor understands that a prompt is made of sections, delimiters, variables, comments, locked instructions, token budgets and provider-specific export rules. A generic code editor sees text. A chat box sees a message. A prompt-management platform may see a versioned asset. This product sees the act of writing the prompt.
 
 | **Category**               | **Primary strength**              | **Typical gap**                                     | **Your position**                                         |
-|----------------------------|-----------------------------------|-----------------------------------------------------|-----------------------------------------------------------|
+| -------------------------- | --------------------------------- | --------------------------------------------------- | --------------------------------------------------------- |
 | Chat interfaces            | Immediate conversation            | Limited structure, diagnostics and portability      | A better place to prepare prompts before pasting          |
 | Generic text/code editors  | Flexible editing                  | No prompt semantics or provider intelligence        | Prompt-native editing with familiar editor power          |
 | Provider playgrounds       | Run and tune one provider         | Provider-bound and execution-centered               | Cross-provider authoring and clean export                 |
@@ -368,7 +359,6 @@ Its sharpest differentiation is semantic authoring. The editor understands that 
 > **Defensible wedge**
 >
 > Do one part of the prompt lifecycle exceptionally well: the moment between an idea and a testable, portable, production-quality prompt.
-
 
 # 10. Value Proposition and Sales Narrative
 
@@ -388,21 +378,17 @@ Prompts are becoming the source code of AI behavior, but most people still write
 >
 > Stop hand-formatting prompts. Compose reusable, provider-aware templates with editor-grade navigation, diagnostics and exports.
 
-
 > **For everyday AI users**
 >
 > Write clearer prompts with guided sections, fill-in variables and live suggestions—no prompt-engineering course required.
-
 
 > **For teams**
 >
 > Turn hidden prompt knowledge into understandable, reviewable and protected assets.
 
-
 > **For cost-conscious builders**
 >
 > See where tokens go, find repeated instructions and structure stable content for better cache reuse.
-
 
 ## Recommended homepage hierarchy
 
@@ -426,21 +412,17 @@ Build the semantic editor first, then layer intelligence and ecosystem depth
 >
 > Segments, drag insertion, move, collapse, separator parsing, manual synchronization, inline completion, variables, validation, preview and core export. This phase must already feel dramatically better than a text area.
 
-
 > **Phase 2 — The intelligence advantage**
 >
 > Model selection, live total and per-segment tokens, context meter, duplicate detection, cache highlighting and Copy With Fix Request.
-
 
 > **Phase 3 — Reuse and governance**
 >
 > Comments, locking, imports, saved projects, provider presets and richer provider-aware exports.
 
-
 > **Phase 4 — Platform and ecosystem**
 >
 > Keyboard command layer, plugin/extension system, team review, version history, evaluations and integrations with prompt-management or LLMOps platforms.
-
 
 ## MVP quality bar
 
@@ -465,7 +447,7 @@ The product can enter the market as a high-utility individual tool and expand in
 Paid value should concentrate around repeated professional use: larger projects, provider intelligence, advanced diagnostics, reusable libraries, collaboration, governance and integrations. This avoids putting the basic act of writing behind a paywall while creating strong reasons for serious users and organizations to upgrade.
 
 | **Tier**   | **Best for**                        | **Core value**                                                             | **Potential paid differentiators**                                      |
-|------------|-------------------------------------|----------------------------------------------------------------------------|-------------------------------------------------------------------------|
+| ---------- | ----------------------------------- | -------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
 | Free       | Casual and new users                | Core segments, validation, variables, preview and basic export             | Usage limits on saved projects or advanced intelligence                 |
 | Pro        | Developers and power users          | Full token/context tools, cache guidance, diagnostics and provider presets | Advanced exports, custom grammars, project library, keyboard workflows  |
 | Team       | Agencies and product teams          | Shared prompt assets with safer editing                                    | Comments, locking policy, versioning, approvals, roles and integrations |
@@ -517,36 +499,29 @@ Where accuracy and trust matter most
 >
 > Treat provider presets, model metadata and caching rules as versioned data. Show “last updated” information and avoid hard-coding assumptions into the editor engine.
 
-
 > **Tokenizer mismatch**
 >
 > Use the tokenizer associated with the chosen model where available. Clearly label estimates and never imply that one provider’s count is exact for another provider.
-
 
 > **Over-structuring**
 >
 > Segments should help, not force every prompt into a rigid framework. Neutral mode, custom segments and free typing are essential.
 
-
 > **False-positive quality warnings**
 >
 > Duplicate and conflict detection should explain confidence, allow dismissal and avoid silently rewriting user intent.
-
 
 > **Caching overpromises**
 >
 > Highlight likely cache-friendly structure, not guaranteed savings. Actual cache behavior depends on provider, model, request sequence and exact prefix matching.
 
-
 > **Feature intimidation**
 >
 > Progressively disclose advanced controls. A user should be able to start with a single instruction and learn richer structure naturally.
 
-
 > **Sensitive prompt content**
 >
 > A strong long-term direction is local-first editing or explicit privacy controls, especially if prompt content contains proprietary instructions or data.
-
 
 # 15. Conclusion
 
@@ -561,7 +536,6 @@ The strategic position is therefore precise: become the best place to write a pr
 > **Final sales line**
 >
 > Your prompts define what AI does. Give them an editor built for the job.
-
 
 # 16. Sources and Evidence
 
