@@ -197,6 +197,9 @@ test("defaults to dark theme and persists the header toggle", async ({
 
   await expect(page.locator("html")).toHaveClass(/dark/)
   await expect(page.locator(".monaco-editor")).toBeVisible()
+  await expect
+    .poll(() => page.evaluate(() => document.fonts.check("16px codicon")))
+    .toBe(true)
   await expect.poll(() => editorBackgroundMatchesCss(page)).toBe(true)
   await expect(
     page.getByLabel("Request-specific", { exact: true })

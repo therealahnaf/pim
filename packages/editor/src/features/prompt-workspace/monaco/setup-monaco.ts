@@ -1,5 +1,7 @@
 import { loader } from "@monaco-editor/react"
 import * as monaco from "monaco-editor/esm/vs/editor/editor.api.js"
+import "monaco-editor/esm/vs/base/browser/ui/codicons/codicon/codicon.css"
+import "monaco-editor/esm/vs/base/browser/ui/codicons/codicon/codicon-modifiers.css"
 import "monaco-editor/esm/vs/editor/contrib/find/browser/findController.js"
 import "monaco-editor/esm/vs/editor/contrib/folding/browser/folding.js"
 import "monaco-editor/esm/vs/editor/contrib/linesOperations/browser/linesOperations.js"
