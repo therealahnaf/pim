@@ -38,6 +38,7 @@ import { compilePimSource } from "@pim/core"
 import type { PimConfig } from "@pim/core"
 import { getProviderPreset } from "@pim/core"
 import type { PromptWorkspace, SeparatorDefinition } from "@pim/core"
+import type { PromptInlineCompletionProvider } from "@pim/editor/inline-completion"
 import { useTokenCounts } from "../hooks/use-token-count"
 import { useMountedDirectory } from "../hooks/use-mounted-directory"
 import { useWorkspaceFileActions } from "../hooks/use-workspace-file-actions"
@@ -77,7 +78,13 @@ function allocateShortcutName(shortcuts: Record<string, string>) {
   return `custom_${index}`
 }
 
-export function PromptWorkspacePage() {
+export interface PromptWorkspacePageProps {
+  inlineCompletionProvider?: PromptInlineCompletionProvider
+}
+
+export function PromptWorkspacePage({
+  inlineCompletionProvider,
+}: PromptWorkspacePageProps = {}) {
   const editorRef = useRef<PromptEditorHandle>(null)
   const [segmentsOpen, setSegmentsOpen] = useState(false)
   const [toolsOpen, setToolsOpen] = useState(false)
@@ -550,6 +557,7 @@ export function PromptWorkspacePage() {
                   onChange={setContent}
                   onToggleSegmentLock={toggleSegmentLock}
                   onLockedEdit={handleLockedEdit}
+                  inlineCompletionProvider={inlineCompletionProvider}
                   variableStyle={isPimSource ? "double-curly" : "at"}
                   commentPrefix={commentPrefix}
                 />
