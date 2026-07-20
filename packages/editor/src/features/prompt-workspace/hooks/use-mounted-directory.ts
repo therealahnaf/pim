@@ -4,7 +4,6 @@ import {
   findPimMappingsForPath,
   createDefaultPimConfig,
   parsePimConfig,
-  PIM_AGENT_DIRECTORY,
   PIM_CONFIG_FILE,
   serializePimConfig,
   type PimConfig,
@@ -78,16 +77,6 @@ export function validateEntryName(value: string) {
     return "Names cannot contain file-system control characters."
   }
   return null
-}
-
-function toPimWorkspaceName(value: string) {
-  const normalized = value
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9_-]+/g, "-")
-    .replace(/^[-_]+|[-_]+$/g, "")
-  if (!normalized) return "workspace"
-  return /^[a-z]/.test(normalized) ? normalized : `workspace_${normalized}`
 }
 
 export function sortDirectoryEntries(entries: DirectoryEntryNode[]) {
@@ -164,7 +153,22 @@ async function writeFile(handle: FileSystemFileHandle, content: string) {
   await writable.close()
 }
 
-async function inspectPimWorkspace(entries: DirectoryEntryNode[]) {
+async function mappedPromptExists(
+  root: FileSystemDirectoryHandle,
+  path: string
+) {
+  const parts = path.split("/")
+  let directory = root
+  for (const part of parts.slice(0, -1)) {
+    directory = await directory.getDirectoryHandle(part)
+  }
+  await directory.getFileHandle(parts.at(-1)!)
+}
+
+async function inspectPimWorkspace(
+  entries: DirectoryEntryNode[],
+  rootHandle?: FileSystemDirectoryHandle
+) {
   const configEntry = entries.find(
     (entry) => entry.kind === "file" && entry.name === PIM_CONFIG_FILE
   )
@@ -179,16 +183,41 @@ async function inspectPimWorkspace(entries: DirectoryEntryNode[]) {
 
   const file = await configEntry.handle.getFile()
   const parsed = parsePimConfig(await file.text())
-  return parsed.ok
-    ? {
-        status: "ready" as const,
-        config: parsed.config,
-        configHandle: configEntry.handle,
-        diagnostics: parsed.diagnostics,
+  if (!parsed.ok) {
+    return {
+      status: "invalid-config" as const,
+      config: null,
+      configHandle: configEntry.handle,
+      diagnostics: parsed.diagnostics,
+    }
+  }
+
+  const missingTargets: PimConfigDiagnostic[] = []
+  if (rootHandle) {
+    for (const [name, path] of Object.entries(parsed.config.agents)) {
+      try {
+        await mappedPromptExists(rootHandle, path)
+      } catch {
+        missingTargets.push({
+          code: "missing-target",
+          severity: "error",
+          path: `$.agents.${name}`,
+          message: `Mapped prompt file does not exist: ${path}`,
+        })
       }
-    : {
+    }
+  }
+
+  return missingTargets.length
+    ? {
         status: "invalid-config" as const,
         config: null,
+        configHandle: configEntry.handle,
+        diagnostics: missingTargets,
+      }
+    : {
+        status: "ready" as const,
+        config: parsed.config,
         configHandle: configEntry.handle,
         diagnostics: parsed.diagnostics,
       }
@@ -233,7 +262,10 @@ export function useMountedDirectory(
 
   const updatePimWorkspaceState = useCallback(
     async (entries: DirectoryEntryNode[]) => {
-      const inspection = await inspectPimWorkspace(entries)
+      const inspection = await inspectPimWorkspace(
+        entries,
+        directoryHandles.current.get("")
+      )
       setPimWorkspaceStatus(inspection.status)
       setPimConfig(inspection.config)
       setPimConfigHandle(inspection.configHandle)
@@ -321,25 +353,15 @@ export function useMountedDirectory(
     setIsInitializingPim(true)
     setError(null)
     try {
-      const config = createDefaultPimConfig(toPimWorkspaceName(directory.name))
+      const config = createDefaultPimConfig()
+      await directory.handle.getFileHandle(config.agents.main!, {
+        create: true,
+      })
       const configHandle = await directory.handle.getFileHandle(
         PIM_CONFIG_FILE,
         { create: true }
       )
       await writeFile(configHandle, serializePimConfig(config))
-      const agentDirectoryPath =
-        config.workspace.promptDirectory === "."
-          ? PIM_AGENT_DIRECTORY
-          : `${config.workspace.promptDirectory}/${PIM_AGENT_DIRECTORY}`
-      const pathParts = agentDirectoryPath.split("/")
-      let agentDirectoryHandle = directory.handle
-      for (const pathPart of pathParts) {
-        agentDirectoryHandle = await agentDirectoryHandle.getDirectoryHandle(
-          pathPart,
-          { create: true }
-        )
-      }
-      directoryHandles.current.set(agentDirectoryPath, agentDirectoryHandle)
       return refreshDirectory("")
     } catch (nextError) {
       setError(errorMessage(nextError))
@@ -360,6 +382,7 @@ export function useMountedDirectory(
           ? { ...current, savedContent: editorContent }
           : current
       )
+      if (activeFile.path === PIM_CONFIG_FILE) await refreshDirectory("")
       return true
     } catch (nextError) {
       setError(errorMessage(nextError))
@@ -367,7 +390,7 @@ export function useMountedDirectory(
     } finally {
       setIsSaving(false)
     }
-  }, [activeFile, editorContent, isDirty])
+  }, [activeFile, editorContent, isDirty, refreshDirectory])
 
   const mountDirectory = useCallback(async () => {
     const picker = (window as DirectoryPickerWindow).showDirectoryPicker

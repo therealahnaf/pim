@@ -1,5 +1,5 @@
 import { compilePrompt } from "./compiler"
-import type { PimConfig, PimCompilerTarget } from "./pim-config"
+import type { PimAuthoringConfig, PimCompilerTarget } from "./pim-authoring"
 import { toSegmentName } from "./validation"
 
 export interface PimCompileDiagnostic {
@@ -188,7 +188,7 @@ export function findPimVariableReferences(
   return references
 }
 
-function variableDiagnostics(source: string, config: PimConfig) {
+function variableDiagnostics(source: string, config: PimAuthoringConfig) {
   const references = findPimVariableReferences(
     source,
     config.source.commentPrefix
@@ -199,7 +199,7 @@ function variableDiagnostics(source: string, config: PimConfig) {
       ? []
       : severityDiagnostic(config.policies.undeclaredVariables, {
           code: "undeclared-variable",
-          message: `Variable "${reference.name}" is not declared in pim.yaml.`,
+          message: `Variable "${reference.name}" is not available in local authoring state.`,
           line: reference.line,
           variableName: reference.name,
         })
@@ -220,7 +220,7 @@ function variableDiagnostics(source: string, config: PimConfig) {
 
 export function compilePimSource(
   source: string,
-  config: PimConfig,
+  config: PimAuthoringConfig,
   targetName = config.compiler.defaultTarget
 ): PimCompileResult {
   const target = config.compiler.targets[targetName]
@@ -234,7 +234,7 @@ export function compilePimSource(
         {
           code: "missing-target",
           severity: "error",
-          message: `Compiler target "${targetName}" is not declared in pim.yaml.`,
+          message: `Compiler target "${targetName}" is not available in local authoring state.`,
         },
       ],
     }
@@ -262,13 +262,13 @@ function hasOwnValue(values: PimVariableValues, name: string) {
   return Object.prototype.hasOwnProperty.call(values, name)
 }
 
-function hasDefaultValue(variable: PimConfig["variables"][string]) {
+function hasDefaultValue(variable: PimAuthoringConfig["variables"][string]) {
   return Object.prototype.hasOwnProperty.call(variable, "default")
 }
 
 export function renderPimPrompt(
   source: string,
-  config: PimConfig,
+  config: PimAuthoringConfig,
   values: PimVariableValues,
   targetName = config.compiler.defaultTarget
 ): PimRenderResult {

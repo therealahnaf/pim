@@ -1,35 +1,3 @@
 spec: pim/v0.1
-workspace:
-  name: portable-workspace
-source:
-  commentPrefix: "//"
 agents:
-  primary: agents/primary.prompt.md
-segments:
-  context:
-    label: Context
-  request:
-    label: Request
-    requestSpecific: true
-variables:
-  request_text:
-    required: true
-    requestSpecific: true
-shortcuts:
-  verify: VERIFY the supplied facts before answering.
-compiler:
-  defaultTarget: xml
-  targets:
-    markdown:
-      format: markdown
-      headingLevel: 2
-    xml:
-      format: xml
-    plain:
-      format: plain
-policies:
-  undeclaredVariables: error
-  unusedVariables: warning
-  emptySegments: warning
-  duplicateInstructions: warning
-  staticBeforeRequestSpecific: warning
+  primary: research/primary.pim

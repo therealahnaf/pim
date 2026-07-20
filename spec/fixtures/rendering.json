@@ -1,0 +1,120 @@
+{
+  "spec": "pim/v0.1",
+  "cases": [
+    {
+      "name": "strings-and-whitespace",
+      "source": "Hello {{ customer_name }}.\r\n\r\n{{context}}\r\n",
+      "values": {
+        "customer_name": "Ahnaf",
+        "context": "Keep the existing line endings."
+      },
+      "expected": "Hello Ahnaf.\r\n\r\nKeep the existing line endings.\r\n"
+    },
+    {
+      "name": "deterministic-json-values",
+      "source": "Context: {{context}}\nFlags: {{flags}}\nCount: {{count}}\nEmpty: {{empty}}",
+      "values": {
+        "context": {
+          "priority": 1,
+          "audience": "Python developers",
+          "unicode": "বাংলা"
+        },
+        "flags": [true, false],
+        "count": 3,
+        "empty": null
+      },
+      "expected": "Context: {\"audience\":\"Python developers\",\"priority\":1,\"unicode\":\"বাংলা\"}\nFlags: [true,false]\nCount: 3\nEmpty: null"
+    },
+    {
+      "name": "repeated-and-one-pass",
+      "source": "{{value}} / {{ value }}",
+      "values": {
+        "value": "{{not_evaluated}}"
+      },
+      "expected": "{{not_evaluated}} / {{not_evaluated}}"
+    },
+    {
+      "name": "canonical-json-numbers",
+      "source": "{{numbers}}",
+      "values": {
+        "numbers": [1.0, 1.5, -0.0, 0.000001, 1.2345678901234567e20, 1e21]
+      },
+      "expected": "[1,1.5,0,0.000001,123456789012345670000,1e+21]"
+    },
+    {
+      "name": "unicode-key-order",
+      "source": "{{value}}",
+      "values": {
+        "value": {
+          "😀": "astral",
+          "": "bmp"
+        }
+      },
+      "expected": "{\"\":\"bmp\",\"😀\":\"astral\"}"
+    },
+    {
+      "name": "escaped-placeholder-and-json-text",
+      "source": "Literal: \\{{name}}\nJSON: {\"name\": {\"nested\": true}}\nValue: {{name}}",
+      "values": {
+        "name": "PIM"
+      },
+      "expected": "Literal: {{name}}\nJSON: {\"name\": {\"nested\": true}}\nValue: PIM"
+    },
+    {
+      "name": "missing-and-extra-values",
+      "source": "{{zebra}} {{alpha}}",
+      "values": {
+        "extra_z": 1,
+        "extra_a": 2,
+        "alpha": "ready"
+      },
+      "error": {
+        "type": "variable_mismatch",
+        "missing": ["zebra"],
+        "extra": ["extra_a", "extra_z"]
+      }
+    },
+    {
+      "name": "unexpected-value-only",
+      "source": "No placeholders.",
+      "values": {
+        "unused": "value"
+      },
+      "error": {
+        "type": "variable_mismatch",
+        "missing": [],
+        "extra": ["unused"]
+      }
+    },
+    {
+      "name": "unclosed-placeholder",
+      "source": "Line one\nHello {{ name",
+      "values": {},
+      "error": {
+        "type": "template_syntax",
+        "line": 2,
+        "column": 7
+      }
+    },
+    {
+      "name": "invalid-variable-name",
+      "source": "Hello {{ customer-name }}",
+      "values": {},
+      "error": {
+        "type": "template_syntax",
+        "line": 1,
+        "column": 7
+      }
+    },
+    {
+      "name": "python-keyword",
+      "source": "Hello {{ class }}",
+      "values": {},
+      "error": {
+        "type": "template_syntax",
+        "line": 1,
+        "column": 7
+      }
+    }
+  ]
+}

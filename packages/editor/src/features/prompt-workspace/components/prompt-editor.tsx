@@ -23,6 +23,7 @@ import {
 import { cn } from "@pim/editor/lib/utils"
 
 import type { CacheFriendlyPrefix } from "@pim/core"
+import type { PromptInlineCompletionProvider } from "@pim/editor/inline-completion"
 import type {
   ParseResult,
   PromptShortcut,
@@ -40,6 +41,7 @@ import {
 } from "../monaco/register-prompt-language"
 import { PROMPT_EDITOR_THEME_NAMES } from "../monaco/setup-monaco"
 import { registerPromptEditorThemes } from "../monaco/prompt-editor-theme"
+import { registerPromptInlineCompletion } from "../monaco/register-inline-completion"
 import { useVimMode, useVimModePreference } from "../hooks/use-vim-mode"
 import { SegmentMoveHandle } from "./segment-move-handle"
 import { VimModeBar } from "./vim-mode-bar"
@@ -85,6 +87,7 @@ interface PromptEditorProps {
   onChange: (content: string) => void
   onToggleSegmentLock: (name: string) => void
   onLockedEdit: () => void
+  inlineCompletionProvider?: PromptInlineCompletionProvider
   variableStyle?: PromptVariableStyle
   commentPrefix?: string
 }
@@ -104,6 +107,7 @@ function PromptEditorComponent(
     onChange,
     onToggleSegmentLock,
     onLockedEdit,
+    inlineCompletionProvider,
     variableStyle = "at",
     commentPrefix = "//",
   }: PromptEditorProps,
@@ -131,6 +135,35 @@ function PromptEditorComponent(
   const lockedEditRevertingRef = useRef(false)
   const lockedEditPendingRef = useRef(false)
   const { setNodeRef, isOver } = useDroppable({ id: "prompt-editor-drop" })
+  const inlineCompletionContextRef = useRef({
+    parsed,
+    lockedSegmentNames,
+    variables,
+    separator,
+    variableStyle,
+    commentPrefix,
+    isVimEnabled,
+  })
+
+  useEffect(() => {
+    inlineCompletionContextRef.current = {
+      parsed,
+      lockedSegmentNames,
+      variables,
+      separator,
+      variableStyle,
+      commentPrefix,
+      isVimEnabled,
+    }
+  }, [
+    commentPrefix,
+    isVimEnabled,
+    lockedSegmentNames,
+    parsed,
+    separator,
+    variableStyle,
+    variables,
+  ])
 
   const zoomOutEditor = useCallback(() => {
     setEditorFontSize((size) => Math.max(MIN_EDITOR_FONT_SIZE, size - 1))
@@ -231,6 +264,21 @@ function PromptEditorComponent(
     variableStyle,
     commentPrefix,
   ])
+
+  useEffect(() => {
+    if (!editorInstance || !monacoInstance || !inlineCompletionProvider) return
+
+    return registerPromptInlineCompletion({
+      monaco: monacoInstance,
+      editorInstance,
+      provider: inlineCompletionProvider,
+      getContext: () => ({
+        ...inlineCompletionContextRef.current,
+        isVimInsertMode: () =>
+          vimStatusRef.current?.textContent?.includes("--INSERT--") ?? false,
+      }),
+    }).dispose
+  }, [editorInstance, inlineCompletionProvider, monacoInstance])
 
   useEffect(() => {
     if (!editorInstance) return
@@ -648,6 +696,10 @@ function PromptEditorComponent(
             tabSize: 2,
             accessibilitySupport: "auto",
             fixedOverflowWidgets: true,
+            inlineSuggest: {
+              enabled: Boolean(inlineCompletionProvider),
+              showToolbar: "onHover",
+            },
             readOnly: false,
             domReadOnly: false,
             contextmenu: true,

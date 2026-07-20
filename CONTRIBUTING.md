@@ -17,7 +17,7 @@ alter the specification do not need a proposal first.
 
 ## Local development
 
-Use Node.js 22 or newer.
+Use Node.js 22 or newer. Python SDK changes also require Python 3.10 or newer.
 
 ```bash
 npm install
@@ -29,6 +29,11 @@ Before submitting:
 ```bash
 npm run check
 npm run test:e2e
+python -m pip install -e "packages/python[dev]"
+python -m ruff check packages/python
+python -m ruff format --check packages/python
+python -m mypy packages/python/src
+python -m pytest packages/python
 ```
 
 ## Specification changes
@@ -38,7 +43,7 @@ A specification proposal must describe:
 - the user problem and a concrete workspace example;
 - the new or changed normative rule;
 - backwards-compatibility and migration impact;
-- parser, compiler, schema, fixture, and workbench impact;
+- parser, SDK, schema, fixture, and workbench impact;
 - alternatives considered.
 
 Normative requirements use **MUST**, **MUST NOT**, **SHOULD**, **SHOULD NOT**, and **MAY**

@@ -65,10 +65,7 @@ const DirectoryTreeItem = memo(function DirectoryTreeItem({
         <SidebarMenuButton
           isActive={controller.activeFile?.path === entry.path}
           tooltip={entry.path}
-          aria-disabled={isPimConfig}
-          onClick={() => {
-            if (!isPimConfig) void controller.openFile(entry)
-          }}
+          onClick={() => void controller.openFile(entry)}
         >
           {isPimConfig ? <Settings2 /> : <File />}
           <span>{entry.name}</span>
@@ -170,7 +167,7 @@ function CreateEntryForm({
           autoFocus
           value={name}
           aria-label={`New ${kind} name`}
-          placeholder={kind === "file" ? "prompt.md" : "prompts"}
+          placeholder={kind === "file" ? "prompt.pim" : "prompts"}
           className="h-7 min-w-0 flex-1 font-mono text-xs"
           onChange={(event) => setName(event.target.value)}
           onKeyDown={(event) => {
@@ -215,16 +212,9 @@ function AgentMappingEditor({
   const [isSaving, setIsSaving] = useState(false)
   const config = controller.pimConfig
   const activeFile = controller.activeFile
-  if (!config || !activeFile?.path.endsWith(".prompt.md")) return null
+  if (!config || !activeFile?.path.endsWith(".pim")) return null
 
-  const promptPrefix =
-    config.workspace.promptDirectory === "."
-      ? ""
-      : `${config.workspace.promptDirectory}/`
-  if (promptPrefix && !activeFile.path.startsWith(promptPrefix)) return null
-  const configuredPath = promptPrefix
-    ? activeFile.path.slice(promptPrefix.length)
-    : activeFile.path
+  const configuredPath = activeFile.path
   const mappings = controller.activeMappings.filter(
     (mapping) => mapping.kind === "agents"
   )
@@ -371,9 +361,7 @@ export const DirectoryExplorer = memo(function DirectoryExplorer({
               Files
             </h2>
             <p className="truncate text-[10px] text-sidebar-foreground/60">
-              {controller.pimConfig?.workspace.name ??
-                controller.directory?.name ??
-                "Local prompt workspace"}
+              {controller.directory?.name ?? "Local prompt workspace"}
             </p>
           </div>
           <div className="flex items-center">

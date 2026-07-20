@@ -12,7 +12,30 @@
       "semanticValid": true
     },
     {
+      "path": "valid/aliased-target/pim.yaml",
+      "schemaValid": true,
+      "semanticValid": true
+    },
+    {
+      "path": "invalid/empty-agents/pim.yaml",
+      "schemaValid": false,
+      "semanticValid": false,
+      "diagnosticCodes": ["invalid-config"]
+    },
+    {
       "path": "invalid/escaping-path/pim.yaml",
+      "schemaValid": false,
+      "semanticValid": false,
+      "diagnosticCodes": ["invalid-config"]
+    },
+    {
+      "path": "invalid/missing-target/pim.yaml",
+      "schemaValid": true,
+      "semanticValid": false,
+      "diagnosticCodes": ["missing-target"]
+    },
+    {
+      "path": "invalid/wrong-extension/pim.yaml",
       "schemaValid": false,
       "semanticValid": false,
       "diagnosticCodes": ["invalid-config"]
@@ -24,21 +47,9 @@
       "diagnosticCodes": ["invalid-config"]
     },
     {
-      "path": "invalid/python-keyword/pim.yaml",
-      "schemaValid": true,
-      "semanticValid": false,
-      "diagnosticCodes": ["invalid-variable"]
-    },
-    {
-      "path": "invalid/missing-target/pim.yaml",
-      "schemaValid": true,
-      "semanticValid": false,
-      "diagnosticCodes": ["missing-compiler-target"]
-    },
-    {
-      "path": "warnings/unknown-field/pim.yaml",
+      "path": "invalid/unknown-field/pim.yaml",
       "schemaValid": false,
-      "semanticValid": true,
+      "semanticValid": false,
       "diagnosticCodes": ["unknown-field"]
     }
   ]

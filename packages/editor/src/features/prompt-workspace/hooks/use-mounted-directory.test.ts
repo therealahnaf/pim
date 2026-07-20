@@ -78,7 +78,7 @@ afterEach(() => {
 
 describe("mounted directory workspace", () => {
   it("validates portable entry names and sorts folders before files", () => {
-    expect(validateEntryName("prompt.md")).toBeNull()
+    expect(validateEntryName("prompt.pim")).toBeNull()
     expect(validateEntryName("bad/name")).toMatch(/control characters/)
     expect(validateEntryName("..")).toMatch(/different name/)
 
@@ -96,12 +96,12 @@ describe("mounted directory workspace", () => {
 
   it("mounts, opens, saves, and creates directory entries", async () => {
     const promptFile = createMockFileHandle(
-      "prompt.md",
+      "prompt.pim",
       "<role>\nMounted prompt\n</role>"
     )
     const promptsDirectory = createMockDirectoryHandle("prompts", {})
     const root = createMockDirectoryHandle("workspace", {
-      "prompt.md": promptFile,
+      "prompt.pim": promptFile,
       prompts: promptsDirectory,
     })
     Object.defineProperty(window, "showDirectoryPicker", {
@@ -120,7 +120,7 @@ describe("mounted directory workspace", () => {
     expect(result.current.directory?.name).toBe("workspace")
     expect(
       result.current.directory?.entries.map((entry) => entry.name)
-    ).toEqual(["prompts", "prompt.md"])
+    ).toEqual(["prompts", "prompt.pim"])
 
     const fileEntry = result.current.directory?.entries.find(
       (entry) => entry.kind === "file"
@@ -144,41 +144,32 @@ describe("mounted directory workspace", () => {
     expect(result.current.isDirty).toBe(false)
 
     await act(async () => {
-      expect(await result.current.createFile("new-prompt.md")).toBe(true)
+      expect(await result.current.createFile("new-prompt.pim")).toBe(true)
       expect(await result.current.createDirectory("archive")).toBe(true)
     })
     expect(
       result.current.directory?.entries.map((entry) => entry.name)
-    ).toEqual(["archive", "prompts", "new-prompt.md", "prompt.md"])
+    ).toEqual(["archive", "prompts", "new-prompt.pim", "prompt.pim"])
   })
 
   it("recognizes a PIM workspace and maps the active prompt file", async () => {
     const supportPrompt = createMockFileHandle(
-      "support.prompt.md",
+      "support.pim",
       "## Role\nYou are a support specialist."
     )
-    const agentsDirectory = createMockDirectoryHandle("agents", {
-      "support.prompt.md": supportPrompt,
-    })
-    const promptsDirectory = createMockDirectoryHandle("prompts", {
-      agents: agentsDirectory,
+    const researchDirectory = createMockDirectoryHandle("research", {
+      "support.pim": supportPrompt,
     })
     const configFile = createMockFileHandle(
       "pim.yaml",
       `spec: pim/v0.1
-workspace:
-  name: support
-  promptDirectory: prompts
 agents:
-  support: agents/support.prompt.md
-variables:
-  customer_name:
-    required: true
+  support: research/support.pim
 `
     )
     const root = createMockDirectoryHandle("support", {
       "pim.yaml": configFile,
-      prompts: promptsDirectory,
+      research: researchDirectory,
     })
     Object.defineProperty(window, "showDirectoryPicker", {
       configurable: true,
@@ -193,7 +184,9 @@ variables:
       expect(await result.current.mountDirectory()).toBe(true)
     })
     expect(result.current.pimWorkspaceStatus).toBe("ready")
-    expect(result.current.pimConfig?.workspace.name).toBe("support")
+    expect(result.current.pimConfig?.agents.support).toBe(
+      "research/support.pim"
+    )
     expect(result.current.pimConfigDiagnostics).toEqual([])
 
     const mountedConfig = result.current.pimConfig
@@ -202,22 +195,15 @@ variables:
       expect(
         await result.current.savePimConfig({
           ...mountedConfig,
-          variables: {
-            ...mountedConfig.variables,
-            locale: {
-              required: false,
-              requestSpecific: false,
-              default: "en-US",
-            },
-          },
+          agents: { ...mountedConfig.agents, helper: "research/support.pim" },
         })
       ).toBe(true)
     })
-    expect(result.current.pimConfig?.variables.locale?.default).toBe("en-US")
-    expect(configFile.readContent()).toContain("locale:")
+    expect(result.current.pimConfig?.agents.helper).toBe("research/support.pim")
+    expect(configFile.readContent()).toContain("helper: research/support.pim")
 
     const promptRoot = result.current.directory?.entries.find(
-      (entry) => entry.kind === "directory" && entry.name === "prompts"
+      (entry) => entry.kind === "directory" && entry.name === "research"
     )
     if (!promptRoot || promptRoot.kind !== "directory") {
       throw new Error("Prompt directory was not found")
@@ -225,35 +211,14 @@ variables:
     await act(async () => {
       expect(await result.current.expandDirectory(promptRoot.path)).toBe(true)
     })
-    const expandedPromptRoot = result.current.directory?.entries.find(
-      (entry) => entry.path === "prompts" && entry.kind === "directory"
-    )
-    if (!expandedPromptRoot || expandedPromptRoot.kind !== "directory") {
-      throw new Error("Expanded prompt directory was not found")
-    }
-    const agentsEntry = expandedPromptRoot.children?.find(
-      (entry) => entry.path === "prompts/agents"
-    )
-    if (!agentsEntry || agentsEntry.kind !== "directory") {
-      throw new Error("Agent prompt directory was not found")
-    }
-    await act(async () => {
-      expect(await result.current.expandDirectory(agentsEntry.path)).toBe(true)
-    })
     const refreshedPromptRoot = result.current.directory?.entries.find(
-      (entry) => entry.path === "prompts" && entry.kind === "directory"
+      (entry) => entry.path === "research" && entry.kind === "directory"
     )
     if (!refreshedPromptRoot || refreshedPromptRoot.kind !== "directory") {
       throw new Error("Refreshed prompt directory was not found")
     }
-    const expandedAgentsEntry = refreshedPromptRoot.children?.find(
-      (entry) => entry.path === "prompts/agents"
-    )
-    if (!expandedAgentsEntry || expandedAgentsEntry.kind !== "directory") {
-      throw new Error("Expanded agent prompt directory was not found")
-    }
-    const promptEntry = expandedAgentsEntry.children?.find(
-      (entry) => entry.path === "prompts/agents/support.prompt.md"
+    const promptEntry = refreshedPromptRoot.children?.find(
+      (entry) => entry.path === "research/support.pim"
     )
     if (!promptEntry || promptEntry.kind !== "file") {
       throw new Error("Mapped prompt file was not found")
@@ -267,12 +232,18 @@ variables:
     )
     expect(result.current.activeMappings).toEqual([
       expect.objectContaining({ kind: "agents", name: "support" }),
+      expect.objectContaining({ kind: "agents", name: "helper" }),
     ])
   })
 
   it("identifies a mounted directory without pim.yaml", async () => {
+    const existingMain = createMockFileHandle(
+      "main.pim",
+      "Existing prompt must stay unchanged."
+    )
     const root = createMockDirectoryHandle("legacy", {
-      "prompt.md": createMockFileHandle("prompt.md", "Legacy prompt"),
+      "main.pim": existingMain,
+      "notes.txt": createMockFileHandle("notes.txt", "Unrelated file"),
     })
     Object.defineProperty(window, "showDirectoryPicker", {
       configurable: true,
@@ -290,9 +261,12 @@ variables:
       expect(await result.current.initializePimWorkspace()).toBe(true)
     })
     expect(result.current.pimWorkspaceStatus).toBe("ready")
-    expect(result.current.pimConfig?.workspace.name).toBe("legacy")
+    expect(result.current.pimConfig?.agents).toEqual({ main: "main.pim" })
+    expect(existingMain.readContent()).toBe(
+      "Existing prompt must stay unchanged."
+    )
     expect(
       result.current.directory?.entries.map((entry) => entry.name)
-    ).toEqual(["agents", "pim.yaml", "prompt.md"])
+    ).toEqual(["main.pim", "notes.txt", "pim.yaml"])
   })
 })

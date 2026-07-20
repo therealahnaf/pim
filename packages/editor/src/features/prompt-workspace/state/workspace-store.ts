@@ -5,7 +5,6 @@ import { BUILT_IN_SEGMENTS } from "@pim/core"
 import { BUILT_IN_SHORTCUTS } from "@pim/core"
 import { DEFAULT_MODEL, getModel, getModelsForProvider } from "@pim/core"
 import { parsePrompt } from "@pim/core"
-import type { PimConfig } from "@pim/core"
 import { configureSegmentLibraryForProvider } from "@pim/core"
 import { DEFAULT_SEPARATOR, SEPARATOR_PRESETS } from "@pim/core"
 import {
@@ -126,43 +125,6 @@ function syncDocumentSegments(
   return unchanged ? segmentLibrary : synchronized
 }
 
-function shortcutsFromPimConfig(config: PimConfig) {
-  const builtInTexts = new Set(
-    BUILT_IN_SHORTCUTS.map((shortcut) => shortcut.text)
-  )
-  const configured = Object.entries(config.shortcuts)
-    .filter(([, text]) => !builtInTexts.has(text))
-    .map(([name, text]) => ({
-      id: `pim-shortcut:${name}`,
-      text,
-      origin: "custom" as const,
-    }))
-  return [...BUILT_IN_SHORTCUTS, ...configured]
-}
-
-function segmentsFromPimConfig(config: PimConfig) {
-  const builtIns = BUILT_IN_SEGMENTS.map((segment) => {
-    const configured = config.segments[segment.name]
-    return configured
-      ? {
-          ...segment,
-          label: configured.label ?? segment.label,
-          requestSpecific: configured.requestSpecific,
-        }
-      : segment
-  })
-  const custom = Object.entries(config.segments)
-    .filter(([name]) => !BUILT_IN_SEGMENTS.some((item) => item.name === name))
-    .map(([name, segment]) => ({
-      id: `pim-segment:${name}`,
-      name,
-      label: segment.label ?? displayName(name),
-      origin: "custom" as const,
-      requestSpecific: segment.requestSpecific,
-    }))
-  return [...builtIns, ...custom]
-}
-
 interface WorkspaceActions {
   setContent: (content: string) => void
   addSegment: (name: string, label: string, requestSpecific: boolean) => void
@@ -182,7 +144,6 @@ interface WorkspaceActions {
   moveSegment: (sourceKey: string, targetLine: number) => TextTransaction | null
   replaceWorkspace: (workspace: PromptWorkspace) => void
   importPlainContent: (content: string) => void
-  applyPimConfig: (config: PimConfig) => void
 }
 
 export type WorkspaceStore = PromptWorkspace & WorkspaceActions
@@ -308,24 +269,6 @@ export const useWorkspaceStore = create<WorkspaceStore>()(
               state.segmentLibrary,
               parsed.discoveredNames
             ),
-          }
-        }),
-      applyPimConfig: (config) =>
-        set((state) => {
-          const separator = SEPARATOR_PRESETS.markdown
-          const parsed = parsePrompt(state.content, separator)
-          return {
-            commentPrefix: config.source.commentPrefix,
-            segmentLibrary: syncDocumentSegments(
-              segmentsFromPimConfig(config),
-              parsed.discoveredNames
-            ),
-            shortcuts: shortcutsFromPimConfig(config),
-            variables: Object.keys(config.variables).map((name) => ({
-              id: `pim-variable:${name}`,
-              name,
-            })),
-            separator,
           }
         }),
     }),

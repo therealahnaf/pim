@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { createDefaultPimConfig } from "./pim-config"
+import { createDefaultPimAuthoringConfig } from "./pim-authoring"
 import {
   compilePimSource,
   findPimVariableReferences,
@@ -8,7 +8,7 @@ import {
 } from "./pim-compiler"
 
 function configWithVariables() {
-  const config = createDefaultPimConfig("support")
+  const config = createDefaultPimAuthoringConfig()
   config.variables = {
     customer_name: { required: true, requestSpecific: false },
     locale: {
@@ -44,7 +44,7 @@ Use {{locale}}.
   })
 
   it("compiles nested Markdown segments into paired XML", () => {
-    const config = createDefaultPimConfig("nested")
+    const config = createDefaultPimAuthoringConfig()
     const source = `## Role
 Primary
 ### Style guide
@@ -66,7 +66,7 @@ Do the work
   })
 
   it("removes boundaries for plain output", () => {
-    const config = createDefaultPimConfig("plain")
+    const config = createDefaultPimAuthoringConfig()
     const result = compilePimSource(
       "## Role\nPrimary\n## Request\nDo the work\n",
       config,
@@ -77,7 +77,7 @@ Do the work
   })
 
   it("normalizes Markdown heading depth from the configured target", () => {
-    const config = createDefaultPimConfig("headings")
+    const config = createDefaultPimAuthoringConfig()
     config.compiler.targets.docs = { format: "markdown", headingLevel: 3 }
 
     const result = compilePimSource(
@@ -117,7 +117,7 @@ Do the work
   it("returns a visible error for an unknown compiler target", () => {
     const result = compilePimSource(
       "## Role\nText",
-      createDefaultPimConfig("target"),
+      createDefaultPimAuthoringConfig(),
       "missing"
     )
 

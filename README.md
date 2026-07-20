@@ -1,116 +1,103 @@
 # PIM
 
-**The open prompt directory specification.**
+**The open prompt workspace specification.**
 
-Public website: [therealahnaf/pim-site](https://github.com/therealahnaf/pim-site).
-
-PIM standardizes a portable directory of agent prompt strings inside an AI-integrated
-application. A workspace contains `pim.yaml`, an `agents/` directory, ordinary UTF-8
-`.prompt.md` files, and optional variable declarations.
-
-PIM Core discovers agent prompts, loads their raw text, resolves optional stable aliases,
-and renders declared variables when requested. It does not require compilation or impose
-runtime behavior on the application.
-
-## Workspace in 30 seconds
+PIM standardizes a portable directory of plain UTF-8 `.pim` templates for an AI
+application. Application code loads a prompt by its stable agent name, supplies the
+variables present in that file, and receives a native string.
 
 ```text
 my-application/
 |-- src/
 `-- prompts/
     |-- pim.yaml
-    `-- agents/
-        |-- supervisor.prompt.md
-        `-- researcher.prompt.md
+    |-- supervisor.pim
+    `-- research/
+        `-- researcher.pim
 ```
 
 ```yaml
 spec: pim/v0.1
-workspace:
-  name: my-application
 
-variables:
-  user_request:
-    description: Current request from the user
-    required: true
+agents:
+  supervisor: supervisor.pim
+  researcher: research/researcher.pim
 ```
 
-```md
-You are the supervisor agent.
+```text
+You are helping {{customer_name}}.
 
-Handle the following request:
-
-{{user_request}}
+Use this context:
+{{context}}
 ```
 
-The path `agents/supervisor.prompt.md` produces the default agent identifier
-`supervisor`. An optional `agents` map in `pim.yaml` can provide stable aliases when a
-file may move.
+PIM does not define tools, orchestration, providers, models, or agent relationships.
+Folders organize files; only the explicit `agents` map determines application lookup.
+
+## Python
+
+The framework-neutral SDK is published as `pim-workspace` and imported as
+`pim_workspace`:
+
+```python
+from pim_workspace import PromptWorkspace
+
+prompts = PromptWorkspace("./prompts")
+system_prompt: str = prompts.load(
+    "researcher",
+    customer_name="Ahnaf",
+    context={"audience": "Python developers", "priority": 1},
+)
+```
+
+Strings are inserted verbatim. Other JSON-compatible values use compact, sorted-key JSON.
+Missing or unexpected values fail before rendering, and injected text is never evaluated
+as another template pass.
+
+Install the package from this checkout while it is pre-release:
+
+```bash
+python -m pip install -e "packages/python"
+```
 
 ## Repository layout
 
 ```text
-apps/workbench/     Local Vite workbench that consumes @pim/editor
-packages/core/      Portable discovery, config, aliases, variables, and authoring helpers
-packages/editor/    Reusable React and Monaco editor implementation
-spec/               Normative specification and conformance fixtures
-schemas/            Machine-readable workspace schema
-examples/           Example prompt directories
+apps/workbench/     Local Vite host for the reusable editor
+packages/core/      TypeScript manifest, rendering, and optional authoring utilities
+packages/editor/    Reusable React and Monaco workbench
+packages/python/    Framework-neutral Python SDK
+spec/               Normative specification and shared conformance vectors
+schemas/            Machine-readable manifest schema
+examples/           Portable workspace and Python usage examples
 ```
 
-`@pim/core` and `@pim/editor` are the reuse boundary for hosted or alternative clients.
-The local workbench does not maintain a second implementation.
+The local workbench mounts a prompt directory directly in Chromium. Segments, shortcuts,
+token analysis, comments, provider advice, and alternate previews are optional authoring
+features stored locally; they are not portable `pim.yaml` fields and are never required
+to load a `.pim` string.
 
-## Core and authoring
-
-PIM Core is intentionally small:
-
-- locate and validate `pim.yaml`;
-- discover `agents/**/*.prompt.md`;
-- load raw prompt strings without rewriting them;
-- resolve optional agent aliases safely;
-- validate and substitute referenced variables.
-
-The open workbench additionally provides optional authoring capabilities including
-segments, shortcuts, diagnostics, token analysis, provider guidance, comments, and
-explicit alternate output transformations. These are not requirements for a PIM Core
-loader.
-
-See the [PIM v0.1 specification](./spec/v0.1.md), the
-[JSON Schema](./schemas/pim.schema.json), and the
-[complete example](./examples/customer-support/).
-
-## Run the workbench
+## Run and verify
 
 ```bash
 npm install
 npm run dev
 ```
 
-The app opens at `http://localhost:5173` by default.
-
-## Quality gates
-
 ```bash
 npm run check
 npm run test:e2e
+python -m pip install -e "packages/python[dev]"
+python -m pytest packages/python
+python -m ruff check packages/python
+python -m ruff format --check packages/python
+python -m mypy packages/python/src
 ```
 
-`check` verifies formatting, linting, types, unit and conformance tests, and the production
-build. Browser tests are separate because they require Playwright Chromium.
+See the [PIM v0.1 specification](./spec/v0.1.md),
+[JSON Schema](./schemas/pim.schema.json), [customer-support workspace](./examples/customer-support/),
+[project positioning](./docs/PROJECT_POSITIONING.md), and
+[migration guide](./docs/MIGRATION.md).
 
-## Project boundary
-
-PIM manages prompt source and portability. Application code decides how loaded strings
-are used. Directory nesting and aliases do not define supervisor relationships or
-orchestration.
-
-Read [Project positioning](./docs/PROJECT_POSITIONING.md),
-[Architecture](./docs/ARCHITECTURE.md), [Workbench](./docs/WORKBENCH.md), and
-[Migration](./docs/MIGRATION.md) for more detail.
-
-Contributions are welcome. Start with [CONTRIBUTING.md](./CONTRIBUTING.md), follow the
-[Code of Conduct](./CODE_OF_CONDUCT.md), and report vulnerabilities through
-[SECURITY.md](./SECURITY.md).
-
+Public website: [therealahnaf/pim-site](https://github.com/therealahnaf/pim-site).
 Licensed under [Apache-2.0](./LICENSE).

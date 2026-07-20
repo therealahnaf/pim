@@ -17,27 +17,25 @@ describe("PIM JSON Schema", () => {
   it("rejects unknown root fields and escaping prompt paths", () => {
     const unknownField = parse(`
 spec: pim/v0.1
-workspace:
-  name: sample
+agents:
+  main: main.pim
 future: true
 `)
     const escapingPath = parse(`
 spec: pim/v0.1
-workspace:
-  name: sample
 agents:
-  support: ../support.prompt.md
+  support: ../support.pim
 `)
 
     expect(validate(unknownField)).toBe(false)
     expect(validate(escapingPath)).toBe(false)
   })
 
-  it("keeps the segment registry content-free", () => {
+  it("rejects editor authoring fields from the portable manifest", () => {
     const config = parse(`
 spec: pim/v0.1
-workspace:
-  name: sample
+agents:
+  main: main.pim
 segments:
   request:
     label: Request
