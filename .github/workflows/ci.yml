@@ -39,3 +39,41 @@ jobs:
           name: playwright-report
           path: playwright-report/
           retention-days: 7
+
+  python-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12", "3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: packages/python/pyproject.toml
+      - run: python -m pip install "./packages/python[dev]"
+      - run: python -m pytest packages/python
+
+  python-quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: packages/python/pyproject.toml
+      - run: python -m pip install "./packages/python[dev]"
+      - run: python -m ruff check packages/python
+      - run: python -m ruff format --check packages/python
+      - run: python -m mypy packages/python/src
+      - run: python -m build packages/python
+      - name: Smoke-test the wheel in a clean environment
+        run: |
+          python -m venv /tmp/pim-smoke
+          /tmp/pim-smoke/bin/python -m pip install packages/python/dist/*.whl
+          /tmp/pim-smoke/bin/python examples/python/framework_neutral.py

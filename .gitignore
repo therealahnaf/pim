@@ -13,6 +13,12 @@ dist-ssr
 *.local
 playwright-report/
 test-results/
+.venv/
+packages/python/dist/
+packages/python/.pytest_cache/
+packages/python/.mypy_cache/
+packages/python/.ruff_cache/
+**/__pycache__/
 
 # Editor directories and files
 .vscode/*

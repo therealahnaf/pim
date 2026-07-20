@@ -1,69 +1,59 @@
 # Migrating to a PIM prompt directory
 
-## From embedded prompt strings
+## From application string literals
 
-1. Create `prompts/` inside the application repository.
-2. Add `prompts/pim.yaml`.
-3. Create `prompts/agents/`.
-4. Move each agent's prompt string into `<agent-id>.prompt.md`.
-5. Declare variables and replace application substitutions with `{{variable_name}}`.
-6. Update application code to load the agent prompt by its derived identifier or alias.
+1. Create a `prompts/` directory in the application repository.
+2. Move each addressable prompt string into a UTF-8 `.pim` file without changing its
+   natural-language structure.
+3. Add `prompts/pim.yaml` with an explicit agent name for each file.
+4. Replace dynamic application substitutions with `{{variable_name}}`.
+5. Load the prompt through the PIM SDK and pass the returned string to application code.
 
 ```text
-my-application/
-|-- src/
-`-- prompts/
-    |-- pim.yaml
-    `-- agents/
-        `-- support.prompt.md
+prompts/
+|-- pim.yaml
+`-- support.pim
 ```
 
 ```yaml
 spec: pim/v0.1
-workspace:
-  name: support
-
-variables:
-  customer_message:
-    description: Current customer request
-    required: true
+agents:
+  support: support.pim
 ```
 
-```md
+```text
 You are a support specialist.
 
-Help with the following request:
-
+Help with this request:
 {{customer_message}}
 ```
 
-The application can load `support` by convention. Add an alias only when the public name
-must be independent of the path:
+```python
+from pim_workspace import PromptWorkspace
 
-```yaml
-agents:
-  primary-support: agents/support.prompt.md
+prompts = PromptWorkspace("./prompts")
+text = prompts.load("support", customer_message=message)
 ```
 
-No heading conversion or alternate output transformation is required. Existing prompt
-text can move into the file unchanged.
+## From the superseded `.prompt.md` draft
 
-## From the PIM scratch workbench
+The earlier draft was replaced before a stable release and has no runtime fallback.
 
-1. Export or copy the current prompt source as a backup.
-2. Mount the application's `prompts/` directory in Chromium.
-3. Choose **Initialize PIM**; the workbench creates `pim.yaml` and `agents/`.
-4. Create an `.prompt.md` file beneath `agents/`.
-5. Paste the source without changing its natural-language structure.
-6. Recreate variables and any optional authoring preferences.
-7. Add an alias only when application code needs a stable name that differs from the
-   path-derived identifier.
+1. Rename addressable `*.prompt.md` files to `*.pim`.
+2. Keep files in any folders that suit the repository; no `agents/` folder is required.
+3. Map every application-facing name explicitly under `agents`.
+4. Delete `workspace`, `source`, `variables`, `segments`, `shortcuts`, `compiler`, and
+   `policies` from `pim.yaml`.
+5. Supply every variable inferred from the selected prompt. Defaults now belong in
+   application code when the application wants them.
+
+Editor preferences persist in browser-local workbench state. Prompt text itself is not
+rewritten during migration or mounting.
 
 ## Review checklist
 
-- `pim.yaml` and `agents/` are inside the same portable prompt directory.
-- Agent IDs derived from paths are lowercase and stable enough for application use.
-- Optional aliases resolve inside the workspace.
-- Every referenced variable is declared.
-- Only variables used by the selected prompt are required during rendering.
-- Raw loading returns the original prompt string without authoring transformations.
+- `pim.yaml` is at the prompt-directory root.
+- Only `spec` and a non-empty `agents` map are present.
+- Each mapping uses a safe relative `/` path ending in `.pim`.
+- Every variable name is a portable ASCII Python identifier and not a Python keyword.
+- Application code handles typed load errors and receives a plain string.

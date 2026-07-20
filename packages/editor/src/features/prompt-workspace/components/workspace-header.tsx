@@ -78,7 +78,7 @@ export const WorkspaceHeader = memo(function WorkspaceHeader({
         <div className="flex min-w-0 items-center gap-2">
           <FileCode2 className="size-3.5 shrink-0 text-muted-foreground" />
           <h1 className="truncate font-mono text-xs font-medium">
-            {activeFileName ?? "scratch.prompt.md"}
+            {activeFileName ?? "scratch.pim"}
           </h1>
           {isDirty && (
             <span

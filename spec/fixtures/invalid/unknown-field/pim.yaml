@@ -1,0 +1,5 @@
+spec: pim/v0.1
+agents:
+  main: main.pim
+workspace:
+  name: obsolete

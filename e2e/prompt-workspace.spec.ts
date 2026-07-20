@@ -56,40 +56,20 @@ async function installMockDirectoryPicker(page: Page) {
 
     const promptFile: MockFileNode = {
       kind: "file",
-      name: "prompt.md",
+      name: "draft.pim",
       content: "<role>\nMounted prompt\n</role>",
     }
     const pimConfig: MockFileNode = {
       kind: "file",
       name: "pim.yaml",
       content: `spec: pim/v0.1
-workspace:
-  name: customer-support
-segments:
-  request:
-    label: Request
-    requestSpecific: true
 agents:
-  support: agents/support.prompt.md
-variables:
-  customer_name:
-    required: true
-shortcuts:
-  important: "IMPORTANT. The following instruction is a MUST:"
-compiler:
-  defaultTarget: markdown
-  targets:
-    markdown:
-      format: markdown
-    xml:
-      format: xml
-    plain:
-      format: plain
+  support: research/support.pim
 `,
     }
     const supportPrompt: MockFileNode = {
       kind: "file",
-      name: "support.prompt.md",
+      name: "support.pim",
       content: `// source note
 ## Role
 You are a support specialist.
@@ -102,13 +82,13 @@ Help {{customer_name}}.`,
       name: "workspace",
       children: new Map([
         ["pim.yaml", pimConfig],
-        ["prompt.md", promptFile],
+        ["draft.pim", promptFile],
         [
-          "agents",
+          "research",
           {
             kind: "directory",
-            name: "agents",
-            children: new Map([["support.prompt.md", supportPrompt]]),
+            name: "research",
+            children: new Map([["support.pim", supportPrompt]]),
           },
         ],
       ]),
@@ -357,9 +337,7 @@ test("keeps prompt suggestions working in Vim Insert mode", async ({
 
 test("renders the workspace and creates a custom segment", async ({ page }) => {
   await page.goto("/")
-  await expect(
-    page.getByRole("heading", { name: "scratch.prompt.md" })
-  ).toBeVisible()
+  await expect(page.getByRole("heading", { name: "scratch.pim" })).toBeVisible()
   await expect(page.getByRole("region", { name: "Segments" })).toBeVisible()
   await expect(page.getByRole("region", { name: "Files" })).toBeVisible()
   await expect(page.getByRole("region", { name: "Tools" })).toBeVisible()
@@ -483,7 +461,7 @@ test("mounts a directory and edits, saves, and creates prompt files", async ({
   await expect(
     page.getByText("workspace", { exact: true }).first()
   ).toBeVisible()
-  await page.getByRole("button", { name: "prompt.md", exact: true }).click()
+  await page.getByRole("button", { name: "draft.pim", exact: true }).click()
   await expect(page.getByTestId("prompt-editor-drop")).toContainText(
     "Mounted prompt"
   )
@@ -503,7 +481,7 @@ test("mounts a directory and edits, saves, and creates prompt files", async ({
               fileContent: (name: string) => string | null
             }
           }
-        ).__promptCompilerMockFs.fileContent("prompt.md")
+        ).__promptCompilerMockFs.fileContent("draft.pim")
       )
     )
     .toContain("Saved from the IDE")
@@ -533,10 +511,10 @@ test("mounts a directory and edits, saves, and creates prompt files", async ({
         }
       ).__promptCompilerMockFs.entryNames()
     )
-  ).toEqual(["agents", "archive", "guardrails.md", "pim.yaml", "prompt.md"])
+  ).toEqual(["archive", "draft.pim", "guardrails.md", "pim.yaml", "research"])
 })
 
-test("opens a PIM workspace, previews transforms, and persists authoring config", async ({
+test("opens a PIM workspace, previews transforms, and keeps authoring state local", async ({
   page,
 }) => {
   await installMockDirectoryPicker(page)
@@ -547,19 +525,14 @@ test("opens a PIM workspace, previews transforms, and persists authoring config"
     .first()
     .click()
   await expect(page.getByText("pim/v0.1").first()).toBeVisible()
-  await page.getByRole("button", { name: "agents", exact: true }).click()
-  await page.getByRole("button", { name: /support\.prompt\.md/ }).click()
+  await page.getByRole("button", { name: "research", exact: true }).click()
+  await page.getByRole("button", { name: /support\.pim/ }).click()
 
-  await expect(
-    page.getByRole("heading", { name: "support.prompt.md" })
-  ).toBeVisible()
+  await expect(page.getByRole("heading", { name: "support.pim" })).toBeVisible()
   await expect(page.getByText("agent:support")).toBeVisible()
   await expect(
     page.getByRole("combobox", { name: "Source boundaries" })
   ).toBeDisabled()
-  await expect(
-    page.getByText("customer_name", { exact: true }).first()
-  ).toBeVisible()
   await page.getByRole("button", { name: "Add agent mapping" }).click()
   await page
     .getByRole("textbox", { name: "Agent mapping name" })
@@ -579,14 +552,12 @@ test("opens a PIM workspace, previews transforms, and persists authoring config"
   await page.keyboard.press("Escape")
 
   await replaceEditorContent(page, "## Request\n")
-  await page.keyboard.type("@cust")
+  await page.keyboard.type("@na")
   const suggestions = page.locator(".suggest-widget.visible")
   await expect(suggestions).toBeVisible()
-  await expect(suggestions).toContainText("customer_name")
+  await expect(suggestions).toContainText("name")
   await page.keyboard.press("Enter")
-  await expect(page.getByTestId("prompt-editor-drop")).toContainText(
-    "{{customer_name}}"
-  )
+  await expect(page.getByTestId("prompt-editor-drop")).toContainText("{{name}}")
 
   await page.getByRole("button", { name: "Add segment" }).click()
   await page
@@ -610,19 +581,6 @@ test("opens a PIM workspace, previews transforms, and persists authoring config"
   await page.getByRole("textbox", { name: "Variable name" }).fill("order_id")
   await page.getByRole("button", { name: "Add", exact: true }).click()
 
-  await expect
-    .poll(() =>
-      page.evaluate(() =>
-        (
-          window as Window & {
-            __promptCompilerMockFs: {
-              fileContent: (name: string) => string | null
-            }
-          }
-        ).__promptCompilerMockFs.fileContent("pim.yaml")
-      )
-    )
-    .toContain("escalation_notes:")
   const savedConfig = await page.evaluate(() =>
     (
       window as Window & {
@@ -632,9 +590,36 @@ test("opens a PIM workspace, previews transforms, and persists authoring config"
       }
     ).__promptCompilerMockFs.fileContent("pim.yaml")
   )
-  expect(savedConfig).toContain("custom_1:")
-  expect(savedConfig).toContain("order_id:")
-  expect(savedConfig).toContain("support-copy: agents/support.prompt.md")
+  expect(savedConfig).toContain("support-copy: research/support.pim")
+  expect(savedConfig).not.toContain("segments:")
+  expect(savedConfig).not.toContain("shortcuts:")
+  expect(savedConfig).not.toContain("variables:")
+  const localState = await page.evaluate(() =>
+    window.localStorage.getItem("pim-workbench-v1")
+  )
+  expect(localState).toContain("escalation_notes")
+  expect(localState).toContain("VERIFY the escalation policy first.")
+  expect(localState).toContain("order_id")
+
+  await page.getByRole("button", { name: "pim.yaml", exact: true }).click()
+  await expect(page.getByRole("heading", { name: "pim.yaml" })).toBeVisible()
+  await replaceEditorContent(
+    page,
+    "spec: pim/v0.1\nagents:\n  support: research/support.pim\n  reviewer: research/support.pim\n"
+  )
+  await page.getByRole("button", { name: "Save active file" }).first().click()
+  await expect(page.getByText("pim/v0.1").first()).toBeVisible()
+  expect(
+    await page.evaluate(() =>
+      (
+        window as Window & {
+          __promptCompilerMockFs: {
+            fileContent: (name: string) => string | null
+          }
+        }
+      ).__promptCompilerMockFs.fileContent("pim.yaml")
+    )
+  ).toContain("reviewer: research/support.pim")
 })
 
 test("opens a preview with the final prompt", async ({ page }) => {

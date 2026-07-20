@@ -14,7 +14,7 @@ body:
     id: example
     attributes:
       label: Concrete workspace example
-      description: Show the proposed pim.yaml and/or .prompt.md behavior.
+      description: Show the proposed pim.yaml and/or .pim behavior.
       render: yaml
     validations:
       required: true

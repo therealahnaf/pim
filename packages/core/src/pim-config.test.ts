@@ -12,127 +12,71 @@ import {
 } from "./pim-config"
 
 describe("parsePimConfig", () => {
-  it("parses the conformance example and resolves defaults", () => {
+  it("parses explicit nested .pim mappings", () => {
     const result = parsePimConfig(exampleConfig)
 
     expect(result.ok).toBe(true)
     if (!result.ok) return
-    expect(result.config.workspace.name).toBe("customer-support")
-    expect(result.config.source.segmentSyntax).toBe("markdown-headings")
-    expect(result.config.agents.support).toBe("agents/support.prompt.md")
-    expect(result.config.segments.request).toMatchObject({
-      label: "Request",
-      requestSpecific: true,
-    })
-    expect(result.config.variables.customer_message).toMatchObject({
-      required: true,
-      requestSpecific: true,
+    expect(result.config).toEqual({
+      spec: "pim/v0.1",
+      agents: {
+        support: "support.pim",
+        "quality-review": "review/quality-review.pim",
+      },
     })
     expect(result.diagnostics).toEqual([])
   })
 
-  it("fills portable defaults for a minimal workspace", () => {
-    const result = parsePimConfig(`spec: pim/v0.1\nworkspace:\n  name: docs\n`)
+  it("requires a non-empty agents mapping", () => {
+    const missing = parsePimConfig("spec: pim/v0.1\n")
+    const empty = parsePimConfig("spec: pim/v0.1\nagents: {}\n")
 
-    expect(result.ok).toBe(true)
-    if (!result.ok) return
-    expect(result.config.workspace.promptDirectory).toBe(".")
-    expect(result.config.source.commentPrefix).toBe("//")
-    expect(result.config.segments).toEqual({})
-    expect(result.config.compiler.defaultTarget).toBe("markdown")
-    expect(result.config.compiler.targets).toHaveProperty("xml")
-  })
-
-  it("rejects unsupported versions and malformed YAML", () => {
-    const unsupported = parsePimConfig(
-      `spec: pim/v9\nworkspace:\n  name: docs\n`
-    )
-    const malformed = parsePimConfig(`spec: [\n`)
-
-    expect(unsupported.ok).toBe(false)
-    expect(unsupported.diagnostics).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          code: "invalid-config",
-          path: "$.spec",
-        }),
-      ])
-    )
-    expect(malformed.ok).toBe(false)
-    expect(malformed.diagnostics[0]?.code).toBe("invalid-yaml")
-  })
-
-  it("rejects escaping paths and Python keywords", () => {
-    const result = parsePimConfig(`
-spec: pim/v0.1
-workspace:
-  name: docs
-agents:
-  support: ../outside.prompt.md
-variables:
-  class:
-    required: true
-`)
-
-    expect(result.ok).toBe(false)
-    expect(result.diagnostics).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ path: "$.agents.support" }),
-        expect.objectContaining({
-          code: "invalid-variable",
-          path: "$.variables.class",
-        }),
-      ])
-    )
-  })
-
-  it("warns about unknown fields without failing a valid config", () => {
-    const result = parsePimConfig(`
-spec: pim/v0.1
-workspace:
-  name: docs
-  futureOption: true
-futureRoot: true
-`)
-
-    expect(result.ok).toBe(true)
-    expect(result.diagnostics).toEqual([
-      expect.objectContaining({
-        code: "unknown-field",
-        path: "$.futureRoot",
-      }),
-      expect.objectContaining({
-        code: "unknown-field",
-        path: "$.workspace.futureOption",
-      }),
+    expect(missing.ok).toBe(false)
+    expect(empty.ok).toBe(false)
+    expect(empty.diagnostics).toEqual([
+      expect.objectContaining({ code: "invalid-config", path: "$.agents" }),
     ])
   })
 
-  it("requires the default compiler target to exist", () => {
+  it("rejects unsupported versions, malformed YAML, and duplicate keys", () => {
+    const unsupported = parsePimConfig(
+      "spec: pim/v9\nagents:\n  main: main.pim\n"
+    )
+    const malformed = parsePimConfig("spec: [\n")
+    const duplicate = parsePimConfig(
+      "spec: pim/v0.1\nagents:\n  main: main.pim\n  main: other.pim\n"
+    )
+
+    expect(unsupported.ok).toBe(false)
+    expect(unsupported.diagnostics[0]).toMatchObject({
+      code: "invalid-config",
+      path: "$.spec",
+    })
+    expect(malformed.diagnostics[0]?.code).toBe("invalid-yaml")
+    expect(duplicate.diagnostics[0]?.code).toBe("invalid-yaml")
+  })
+
+  it("rejects unknown fields instead of treating them as editor config", () => {
     const result = parsePimConfig(`
 spec: pim/v0.1
+agents:
+  main: main.pim
 workspace:
-  name: docs
-compiler:
-  defaultTarget: missing
-  targets:
-    plain:
-      format: plain
+  name: obsolete
+variables: {}
 `)
 
     expect(result.ok).toBe(false)
     expect(result.diagnostics).toEqual([
-      expect.objectContaining({
-        code: "missing-compiler-target",
-        path: "$.compiler.defaultTarget",
-      }),
+      expect.objectContaining({ code: "unknown-field", path: "$.variables" }),
+      expect.objectContaining({ code: "unknown-field", path: "$.workspace" }),
     ])
   })
 })
 
 describe("PIM configuration utilities", () => {
   it("serializes deterministically and round trips", () => {
-    const config = createDefaultPimConfig("sample")
+    const config = createDefaultPimConfig()
     const first = serializePimConfig(config)
     const second = serializePimConfig(config)
     const reparsed = parsePimConfig(first)
@@ -143,18 +87,19 @@ describe("PIM configuration utilities", () => {
   })
 
   it.each([
-    ["prompts/agent.prompt.md", true],
-    ["agents/support.prompt.md", true],
-    ["../support.prompt.md", false],
-    ["prompts/../support.prompt.md", false],
-    ["C:/prompts/support.prompt.md", false],
-    ["/prompts/support.prompt.md", false],
-    ["prompts\\support.prompt.md", false],
+    ["prompt.pim", true],
+    ["research/support.pim", true],
+    ["../support.pim", false],
+    ["prompts/../support.pim", false],
+    ["C:/prompts/support.pim", false],
+    ["/prompts/support.pim", false],
+    ["prompts\\support.pim", false],
+    ["prompts//support.pim", false],
   ])("classifies portable path %s", (path, expected) => {
     expect(isSafeRelativePimPath(path)).toBe(expected)
   })
 
-  it("resolves stable mappings from the prompt workspace root", () => {
+  it("resolves stable mappings directly from the workspace root", () => {
     const parsed = parsePimConfig(exampleConfig)
     expect(parsed.ok).toBe(true)
     if (!parsed.ok) return
@@ -162,12 +107,12 @@ describe("PIM configuration utilities", () => {
     expect(resolvePimMapping(parsed.config, "agents", "support")).toEqual({
       kind: "agents",
       name: "support",
-      configuredPath: "agents/support.prompt.md",
-      workspacePath: "agents/support.prompt.md",
+      configuredPath: "support.pim",
+      workspacePath: "support.pim",
     })
     expect(resolvePimMapping(parsed.config, "agents", "missing")).toBeNull()
-    expect(
-      findPimMappingsForPath(parsed.config, "agents/support.prompt.md")
-    ).toEqual([expect.objectContaining({ kind: "agents", name: "support" })])
+    expect(findPimMappingsForPath(parsed.config, "support.pim")).toEqual([
+      expect.objectContaining({ kind: "agents", name: "support" }),
+    ])
   })
 })

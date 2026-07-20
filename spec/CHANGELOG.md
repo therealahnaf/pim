@@ -1,31 +1,18 @@
 # PIM specification changelog
 
-This changelog tracks normative workspace-format changes separately from workbench
-releases.
+## pim/v0.1 - Explicit `.pim` workspace revision
 
-## pim/v0.1 - Core boundary revision
+- Reduced `pim.yaml` to required `spec` and non-empty `agents` fields.
+- Replaced `.prompt.md` with plain UTF-8 `.pim` and removed runtime fallback.
+- Replaced path discovery with explicit agent-to-file mappings in arbitrary folders.
+- Inferred an exact required variable set from portable double-curly placeholders.
+- Defined escaped placeholders, one-pass replacement, strict missing/extra values, and
+  deterministic JSON conversion for non-string values.
+- Required mapped target validation after symlink resolution and fresh file reads on each
+  load.
+- Added shared language-neutral rendering vectors.
+- Removed workspace metadata, authoring settings, compiler configuration, and variable
+  declarations from the portable manifest.
 
-- Made the prompt directory the portable workspace root.
-- Standardized recursive discovery beneath `agents/`.
-- Defined raw string loading and variable rendering as PIM Core.
-- Made stable agent aliases optional and directory-derived identifiers the default.
-- Moved segments, shortcuts, comments, diagnostics, and alternate transformations into
-  the optional PIM Authoring Profile.
-- Removed prompt-task mappings and orchestration implications from the core model.
-
-## pim/v0.1 - Draft
-
-Initial open prompt workspace draft:
-
-- root `pim.yaml` configuration;
-- relative prompt and agent-name mappings;
-- Markdown-heading segment source;
-- workspace segment suggestions;
-- Python-compatible variables with double-curly references;
-- source-only comments and authoring shortcuts;
-- deterministic Markdown, XML, and plain compiler targets;
-- portable diagnostic policies and conformance requirements.
-- a machine-readable valid, invalid, and warning conformance fixture manifest.
-
-The identifier remains draft until the repository publishes the first tagged workbench
-release and freezes the associated conformance fixtures.
+The superseded draft had no stable release. Migration is documented in
+`docs/MIGRATION.md`.

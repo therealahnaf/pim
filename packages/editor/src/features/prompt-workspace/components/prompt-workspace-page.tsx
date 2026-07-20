@@ -34,8 +34,11 @@ import { detectDuplicateInstructions } from "@pim/core"
 import { collectPromptIssues } from "@pim/core"
 import { getModel } from "@pim/core"
 import { parsePrompt } from "@pim/core"
-import { compilePimSource } from "@pim/core"
-import type { PimConfig } from "@pim/core"
+import {
+  compilePimSource,
+  createDefaultPimAuthoringConfig,
+  findPimVariableReferences,
+} from "@pim/core"
 import { getProviderPreset } from "@pim/core"
 import type { PromptWorkspace, SeparatorDefinition } from "@pim/core"
 import type { PromptInlineCompletionProvider } from "@pim/editor/inline-completion"
@@ -64,18 +67,6 @@ interface DragPayload {
 function dragCenterY(event: DragMoveEvent | DragEndEvent) {
   const rect = event.active.rect.current.translated
   return rect ? rect.top + rect.height / 2 : null
-}
-
-function withoutKey<T>(record: Record<string, T>, key: string) {
-  return Object.fromEntries(
-    Object.entries(record).filter(([name]) => name !== key)
-  ) as Record<string, T>
-}
-
-function allocateShortcutName(shortcuts: Record<string, string>) {
-  let index = 1
-  while (shortcuts[`custom_${index}`]) index += 1
-  return `custom_${index}`
 }
 
 export interface PromptWorkspacePageProps {
@@ -121,7 +112,6 @@ export function PromptWorkspacePage({
     moveSegment,
     replaceWorkspace,
     importPlainContent,
-    applyPimConfig,
   } = useWorkspaceStore(
     useShallow((state) => ({
       content: state.content,
@@ -148,18 +138,28 @@ export function PromptWorkspacePage({
       moveSegment: state.moveSegment,
       replaceWorkspace: state.replaceWorkspace,
       importPlainContent: state.importPlainContent,
-      applyPimConfig: state.applyPimConfig,
     }))
   )
   const mountedDirectory = useMountedDirectory(content, setContent)
   const activePimConfig = mountedDirectory.pimConfig
   const isPimSource = Boolean(
-    activePimConfig && mountedDirectory.activeFile?.path.endsWith(".prompt.md")
+    activePimConfig && mountedDirectory.activeFile?.path.endsWith(".pim")
   )
+  const pimAuthoringConfig = useMemo(() => {
+    const config = createDefaultPimAuthoringConfig()
+    config.source.commentPrefix = commentPrefix
+    config.variables = Object.fromEntries(
+      findPimVariableReferences(content, commentPrefix).map(({ name }) => [
+        name,
+        { required: true, requestSpecific: false },
+      ])
+    )
+    return config
+  }, [commentPrefix, content])
   const selectedPimTarget =
-    pimTargetOverride && activePimConfig?.compiler.targets[pimTargetOverride]
+    pimTargetOverride && pimAuthoringConfig.compiler.targets[pimTargetOverride]
       ? pimTargetOverride
-      : (activePimConfig?.compiler.defaultTarget ?? "markdown")
+      : pimAuthoringConfig.compiler.defaultTarget
 
   const parsed = useMemo(
     () => parsePrompt(content, separator),
@@ -167,17 +167,17 @@ export function PromptWorkspacePage({
   )
   const pimCompilation = useMemo(
     () =>
-      isPimSource && activePimConfig
-        ? compilePimSource(content, activePimConfig, selectedPimTarget)
+      isPimSource
+        ? compilePimSource(content, pimAuthoringConfig, selectedPimTarget)
         : null,
-    [activePimConfig, content, isPimSource, selectedPimTarget]
+    [content, isPimSource, pimAuthoringConfig, selectedPimTarget]
   )
   const compileOutput = useCallback(
     (source: string) =>
-      isPimSource && activePimConfig
-        ? compilePimSource(source, activePimConfig, selectedPimTarget).output
+      isPimSource
+        ? compilePimSource(source, pimAuthoringConfig, selectedPimTarget).output
         : compilePrompt(source, commentPrefix),
-    [activePimConfig, commentPrefix, isPimSource, selectedPimTarget]
+    [commentPrefix, isPimSource, pimAuthoringConfig, selectedPimTarget]
   )
   const compiledContent = useMemo(
     () => pimCompilation?.output ?? compileOutput(content),
@@ -280,20 +280,6 @@ export function PromptWorkspacePage({
   })
   const mountedActiveFile = mountedDirectory.activeFile
   const saveMountedFile = mountedDirectory.saveActiveFile
-  const saveMountedPimConfig = mountedDirectory.savePimConfig
-
-  useEffect(() => {
-    if (
-      mountedDirectory.pimConfig &&
-      mountedDirectory.activeFile?.path.endsWith(".prompt.md")
-    ) {
-      applyPimConfig(mountedDirectory.pimConfig)
-    }
-  }, [
-    applyPimConfig,
-    mountedDirectory.activeFile?.path,
-    mountedDirectory.pimConfig,
-  ])
 
   useEffect(() => {
     const handleSaveShortcut = (event: KeyboardEvent) => {
@@ -316,117 +302,46 @@ export function PromptWorkspacePage({
     [changeSeparator]
   )
 
-  const updatePimConfig = useCallback(
-    (update: (config: PimConfig) => PimConfig) => {
-      if (!isPimSource || !activePimConfig) return false
-      void saveMountedPimConfig(update(activePimConfig)).then((saved) => {
-        if (saved) toast.success("pim.yaml updated.")
-        else toast.error("pim.yaml could not be updated.")
-      })
-      return true
-    },
-    [activePimConfig, isPimSource, saveMountedPimConfig]
-  )
-
   const handleAddSegment = useCallback(
     (name: string, label: string, requestSpecific: boolean) => {
-      if (
-        updatePimConfig((config) => ({
-          ...config,
-          segments: {
-            ...config.segments,
-            [name]: { label, requestSpecific },
-          },
-        }))
-      )
-        return
       addSegment(name, label, requestSpecific)
     },
-    [addSegment, updatePimConfig]
+    [addSegment]
   )
 
   const handleRemoveSegment = useCallback(
     (id: string) => {
-      const segment = segmentLibrary.find((item) => item.id === id)
-      if (
-        segment &&
-        activePimConfig?.segments[segment.name] &&
-        updatePimConfig((config) => ({
-          ...config,
-          segments: withoutKey(config.segments, segment.name),
-        }))
-      )
-        return
       removeSegment(id)
     },
-    [activePimConfig?.segments, removeSegment, segmentLibrary, updatePimConfig]
+    [removeSegment]
   )
 
   const handleAddShortcut = useCallback(
     (text: string) => {
-      if (
-        updatePimConfig((config) => ({
-          ...config,
-          shortcuts: {
-            ...config.shortcuts,
-            [allocateShortcutName(config.shortcuts)]: text,
-          },
-        }))
-      )
-        return
       addShortcut(text)
     },
-    [addShortcut, updatePimConfig]
+    [addShortcut]
   )
 
   const handleRemoveShortcut = useCallback(
     (id: string) => {
-      const prefix = "pim-shortcut:"
-      if (
-        id.startsWith(prefix) &&
-        updatePimConfig((config) => ({
-          ...config,
-          shortcuts: withoutKey(config.shortcuts, id.slice(prefix.length)),
-        }))
-      )
-        return
       removeShortcut(id)
     },
-    [removeShortcut, updatePimConfig]
+    [removeShortcut]
   )
 
   const handleAddVariable = useCallback(
     (name: string) => {
-      if (
-        updatePimConfig((config) => ({
-          ...config,
-          variables: {
-            ...config.variables,
-            [name]: { required: false, requestSpecific: false },
-          },
-        }))
-      )
-        return
       addVariable(name)
     },
-    [addVariable, updatePimConfig]
+    [addVariable]
   )
 
   const handleRemoveVariable = useCallback(
     (id: string) => {
-      const variable = variables.find((item) => item.id === id)
-      if (
-        variable &&
-        activePimConfig?.variables[variable.name] &&
-        updatePimConfig((config) => ({
-          ...config,
-          variables: withoutKey(config.variables, variable.name),
-        }))
-      )
-        return
       removeVariable(id)
     },
-    [activePimConfig?.variables, removeVariable, updatePimConfig, variables]
+    [removeVariable]
   )
 
   const handleDragMove = useCallback((event: DragMoveEvent) => {
@@ -496,7 +411,7 @@ export function PromptWorkspacePage({
           onCopyFString={copyFString}
           onCopyDocstring={copyDocstring}
           onImport={importFile}
-          workspaceName={mountedDirectory.pimConfig?.workspace.name}
+          workspaceName={mountedDirectory.directory?.name}
           activeFilePath={mountedDirectory.activeFile?.path}
           isDirty={mountedDirectory.isDirty}
           activeMappings={mountedDirectory.activeMappings}
@@ -589,7 +504,7 @@ export function PromptWorkspacePage({
                 onCopyFixRequest={handleCopyFixRequest}
                 isPimSource={isPimSource}
                 compilerTargets={Object.entries(
-                  activePimConfig?.compiler.targets ?? {}
+                  pimAuthoringConfig.compiler.targets
                 ).map(([id, target]) => ({ id, format: target.format }))}
                 selectedCompilerTarget={selectedPimTarget}
                 onCompilerTargetChange={setSelectedPimTarget}
@@ -648,7 +563,7 @@ export function PromptWorkspacePage({
                   onCopyFixRequest={handleCopyFixRequest}
                   isPimSource={isPimSource}
                   compilerTargets={Object.entries(
-                    activePimConfig?.compiler.targets ?? {}
+                    pimAuthoringConfig.compiler.targets
                   ).map(([id, target]) => ({ id, format: target.format }))}
                   selectedCompilerTarget={selectedPimTarget}
                   onCompilerTargetChange={setSelectedPimTarget}
